@@ -1,5 +1,5 @@
 /**
- * ProjectPort Content Script Entry Point.
+ * LoExporter Content Script Entry Point.
  * Injected into matching target platform domains (e.g., https://app.base44.com/*).
  * Provides initial platform detection and acknowledges extraction commands.
  */
@@ -15,7 +15,7 @@ interface ContentScriptResponse<T = unknown> {
   error?: string;
 }
 
-console.log('[ProjectPort] Content script loaded on', window.location.href);
+console.log('[LoExporter] Content script loaded on', window.location.href);
 
 // Listen for messages from popup or background service worker
 chrome.runtime.onMessage.addListener(

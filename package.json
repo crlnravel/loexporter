@@ -2,7 +2,7 @@
   "name": "lo-exporter",
   "private": true,
   "version": "0.1.0",
-  "description": "A Manifest V3 Chrome extension starter.",
+  "description": "A Manifest V3 Chrome extension for exporting Base44 and web app builder projects to clean ZIP archives.",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",

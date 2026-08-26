@@ -1,5 +1,5 @@
 /**
- * ProjectPort Export Engine
+ * LoExporter Export Engine
  * Platform-agnostic core for path safety, cryptographic hashing,
  * manifest generation, setup scripting, and ZIP archiving.
  */

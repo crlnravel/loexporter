@@ -1,5 +1,5 @@
 /**
- * Core Platform Adapter type definitions and interfaces for ProjectPort.
+ * Core Platform Adapter type definitions and interfaces for LoExporter.
  * Defines the contract that all platform adapters (Base44, Lovable, etc.) must implement.
  */
 

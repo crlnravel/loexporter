@@ -1,6 +1,6 @@
 /**
- * ZIP Archive Builder for ProjectPort.
- * Bundles project source files and generated .projectport/ helper files
+ * ZIP Archive Builder for LoExporter.
+ * Bundles project source files and generated .loexporter/ helper files
  * into a single compressed ZIP archive using fflate.
  */
 

@@ -89,7 +89,7 @@ function renderUI(): void {
         <div class="state-container">
           <div class="project-title-box">
             <h2 class="project-title">No Supported App Open</h2>
-            <p class="setting-copy">Navigate to an accessible Base44 project at <a href="https://app.base44.com" target="_blank" style="color: #1f6b52; font-weight: 600;">app.base44.com</a> and reopen ProjectPort.</p>
+            <p class="setting-copy">Navigate to an accessible Base44 project at <a href="https://app.base44.com" target="_blank" style="color: #1f6b52; font-weight: 600;">app.base44.com</a> and reopen LoExporter.</p>
           </div>
           <div class="stat-card" style="text-align: left; padding: 12px;">
             <div style="font-size: 11px; font-weight: 750; color: #1f6b52; text-transform: uppercase; margin-bottom: 6px;">Supported Platforms</div>
@@ -181,7 +181,7 @@ function renderUI(): void {
           </div>
           <div class="stat-card" style="text-align: left; padding: 10px; font-size: 11px;">
             <div style="font-weight: 700; color: #14251f;">📦 ${result?.filename || 'project.zip'}</div>
-            <div style="color: #647770; margin-top: 3px;">Includes <code>.projectport/</code> manifest & local setup scripts.</div>
+            <div style="color: #647770; margin-top: 3px;">Includes <code>.loexporter/</code> manifest & local setup scripts.</div>
           </div>
           <div class="action-block">
             <button class="primary-action-btn" id="btn-export-again" type="button">Export Again</button>
@@ -208,7 +208,7 @@ function renderUI(): void {
             </div>
           </div>
           <div class="alert-callout alert-callout-warning">
-            Check <code>.projectport/export-manifest.json</code> inside the ZIP archive for details on unread files.
+            Check <code>.loexporter/export-manifest.json</code> inside the ZIP archive for details on unread files.
           </div>
           <div class="action-block">
             <button class="primary-action-btn" id="btn-export-again" type="button">Export Again</button>
@@ -242,8 +242,8 @@ function renderUI(): void {
     <main class="popup-shell shell">
       <header class="brand-row">
         <div class="brand">
-          <span class="brand-mark">PP</span>
-          <span>ProjectPort</span>
+          <span class="brand-mark">LO</span>
+          <span>LoExporter</span>
         </div>
         <div class="status-line">${statusBadge}</div>
       </header>

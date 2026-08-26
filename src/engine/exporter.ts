@@ -1,5 +1,5 @@
 /**
- * Export Pipeline Orchestrator for ProjectPort.
+ * Export Pipeline Orchestrator for LoExporter.
  * Coordinates path safety validation, SHA-256 checksumming, manifest generation,
  * setup helper creation, and ZIP packaging in a platform-agnostic manner.
  */
@@ -219,11 +219,11 @@ export async function runExportPipeline(params: {
 
   const detectedEnvVars = extractEnvVars(filesMap);
 
-  // Check if original project has files starting with .projectport/
-  let helperDir = '.projectport';
-  const hasConflict = Array.from(filesMap.keys()).some((p) => p.startsWith('.projectport/'));
+  // Check if original project has files starting with .loexporter/
+  let helperDir = '.loexporter';
+  const hasConflict = Array.from(filesMap.keys()).some((p) => p.startsWith('.loexporter/'));
   if (hasConflict) {
-    helperDir = '.projectport-export';
+    helperDir = '.loexporter-export';
   }
 
   const setupFiles = generateSetupFiles(manifest, detectedEnvVars);

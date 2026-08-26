@@ -1,5 +1,5 @@
 /**
- * Export Manifest Generator for ProjectPort.
+ * Export Manifest Generator for LoExporter.
  * Produces structured export manifests containing metadata, file records,
  * and checksums per PRD FR-009.
  */

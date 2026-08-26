@@ -1,5 +1,5 @@
 /**
- * SHA-256 Hashing utility for ProjectPort.
+ * SHA-256 Hashing utility for LoExporter.
  * Computes cryptographic checksums of exported file contents using the Web Crypto API.
  */
 

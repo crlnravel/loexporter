@@ -25,7 +25,7 @@ let isExportCancelled = false;
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') {
-    console.log('[ProjectPort] Extension installed.');
+    console.log('[LoExporter] Extension installed.');
   }
 });
 
@@ -69,7 +69,7 @@ async function resolveActiveTabContext(tabId?: number, url?: string): Promise<Br
         return { tabId, url: tab.url };
       }
     } catch (err) {
-      console.warn('[ProjectPort] Failed to get tab by ID:', err);
+      console.warn('[LoExporter] Failed to get tab by ID:', err);
     }
   }
 
@@ -127,7 +127,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
           try {
             metadata = await base44Adapter.getProjectMetadata(context);
           } catch (err) {
-            console.warn('[ProjectPort] Failed to retrieve project metadata:', err);
+            console.warn('[LoExporter] Failed to retrieve project metadata:', err);
           }
 
           sendResponse({
@@ -401,7 +401,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
             saveAs: true,
           });
         } catch (downloadErr) {
-          console.warn('[ProjectPort] chrome.downloads.download failed:', downloadErr);
+          console.warn('[LoExporter] chrome.downloads.download failed:', downloadErr);
         }
 
         sendResponse({

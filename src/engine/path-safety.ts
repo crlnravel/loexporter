@@ -1,5 +1,5 @@
 /**
- * Path Safety utilities for ProjectPort.
+ * Path Safety utilities for LoExporter.
  * Ensures all file paths in exported projects are sanitized, normalized,
  * and protected against directory traversal and dangerous file names.
  */

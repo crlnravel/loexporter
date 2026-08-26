@@ -28,8 +28,8 @@ export interface NetworkProbeReport {
 
 declare global {
   interface Window {
-    __PROJECTPORT_NETWORK_LOG__?: InterceptedNetworkCall[];
-    __PROJECTPORT_NETWORK_PATCHED__?: boolean;
+    __LOEXPORTER_NETWORK_LOG__?: InterceptedNetworkCall[];
+    __LOEXPORTER_NETWORK_PATCHED__?: boolean;
   }
 }
 
@@ -69,12 +69,12 @@ export function installNetworkInterceptors(): boolean {
     return false;
   }
 
-  if (window.__PROJECTPORT_NETWORK_PATCHED__) {
+  if (window.__LOEXPORTER_NETWORK_PATCHED__) {
     return true;
   }
 
-  window.__PROJECTPORT_NETWORK_LOG__ = window.__PROJECTPORT_NETWORK_LOG__ || [];
-  const log = window.__PROJECTPORT_NETWORK_LOG__;
+  window.__LOEXPORTER_NETWORK_LOG__ = window.__LOEXPORTER_NETWORK_LOG__ || [];
+  const log = window.__LOEXPORTER_NETWORK_LOG__;
 
   // 1. Patch window.fetch
   if (typeof window.fetch === 'function') {
@@ -173,7 +173,7 @@ export function installNetworkInterceptors(): boolean {
     };
   }
 
-  window.__PROJECTPORT_NETWORK_PATCHED__ = true;
+  window.__LOEXPORTER_NETWORK_PATCHED__ = true;
   return true;
 }
 
@@ -183,7 +183,7 @@ export function installNetworkInterceptors(): boolean {
  */
 export function probeNetwork(): NetworkProbeReport {
   const installed = installNetworkInterceptors();
-  const allCalls = (typeof window !== 'undefined' && window.__PROJECTPORT_NETWORK_LOG__) || [];
+  const allCalls = (typeof window !== 'undefined' && window.__LOEXPORTER_NETWORK_LOG__) || [];
 
   return {
     timestamp: new Date().toISOString(),
