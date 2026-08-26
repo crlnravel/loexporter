@@ -80,3 +80,29 @@ package.json, vite.config.js, components.json, index.html, .env.local
 - Dual content script pattern: `MAIN` world for page access + `ISOLATED` world bridge for extension messaging.
 - React fiber keys: `__reactFiber$`, `__reactContainer$`, `__reactInternalInstance$`.
 
+---
+
+## 📦 Milestone Implementation Progress
+
+### Milestone 1: Platform Adapter & Extractors (Completed)
+- Implemented `PlatformAdapter` interface in `src/adapters/types.ts`.
+- Implemented Base44 detector in `src/adapters/base44/detector.ts`.
+- Created self-contained MAIN-world extractors in `src/adapters/base44/extractors/`:
+  - `get-project-metadata.ts`: Extracts app ID, project name, slug, source URL.
+  - `get-file-tree.ts`: Multi-tier tree discovery (Base44 globals -> React fiber / TanStack query cache -> Monaco models -> DOM tree).
+  - `get-file-content.ts`: Single file content extraction via Monaco models / state cache.
+  - `get-all-monaco-files.ts`: Bulk Monaco model extraction.
+- Implemented `Base44Adapter` in `src/adapters/base44/index.ts` connecting background script via `chrome.scripting.executeScript({ world: 'MAIN' })`.
+
+### Milestone 2: Generic Export Engine (Completed)
+- Installed `fflate` for browser-native client-side ZIP packaging.
+- Implemented `src/engine/path-safety.ts`: Normalization, directory traversal rejection (`../`), absolute path blocking, duplicate canonical path collision detection.
+- Implemented `src/engine/hash.ts`: SHA-256 computation using Web Crypto API (`crypto.subtle.digest`).
+- Implemented `src/engine/manifest-generator.ts`: Schema v1 `.projectport/export-manifest.json` builder with status/byte counters.
+- Implemented `src/engine/setup-generator.ts`: Generates `.projectport/README.md`, `setup.sh`, and `setup.ps1` with environment variable detection (`VITE_*`).
+- Implemented `src/engine/zip.ts`: ZIP binary blob compilation using `fflate`.
+- Implemented `src/engine/exporter.ts`: Pipeline orchestrator running validation -> hashing -> manifest -> setup helpers -> ZIP packaging -> progress reporting.
+
+### Milestone 3: Popup UI & Download Wiring (In Progress)
+- Target: Full end-to-end user flow inside `src/popup/` (Ready -> Scanning -> Exporting -> Completed/Failed -> Trigger Download via `chrome.downloads`).
+
