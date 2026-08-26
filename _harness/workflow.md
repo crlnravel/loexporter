@@ -7,7 +7,7 @@ description: Execution flows and procedures
 
 # Execution Procedures & Workflows
 
-Follow these established workflows when executing tasks in ProjectPort.
+Follow these established workflows when executing tasks in LoExporter.
 
 ---
 

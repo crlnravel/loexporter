@@ -7,7 +7,7 @@ description: Project structure and module lookup
 
 # Project Structure & Module Catalog
 
-This catalog outlines the codebase structure and module responsibilities for ProjectPort.
+This catalog outlines the codebase structure and module responsibilities for LoExporter.
 
 ---
 
@@ -52,8 +52,8 @@ This catalog outlines the codebase structure and module responsibilities for Pro
     └── engine/                   # Generic export pipeline
         ├── path-safety.ts        # Path normalization, traversal rejection, duplicate check
         ├── zip.ts                # In-browser ZIP archive compilation
-        ├── manifest-generator.ts # .projectport/export-manifest.json builder
-        └── setup-generator.ts    # .projectport/setup.sh, setup.ps1, README builder
+        ├── manifest-generator.ts # .loexporter/export-manifest.json builder
+        └── setup-generator.ts    # .loexporter/setup.sh, setup.ps1, README builder
 ```
 
 ---
@@ -67,9 +67,9 @@ This catalog outlines the codebase structure and module responsibilities for Pro
 ### 2. Export Engine (`src/engine/`)
 - **`path-safety.ts`**: Validates file paths against directory traversal (`../`, absolute paths) and rejects duplicate target paths.
 - **`zip.ts`**: Streams/packs file maps into standard ZIP archives in browser memory without sending data over network.
-- **`manifest-generator.ts`**: Produces `.projectport/export-manifest.json` documenting full metadata, extraction method, file statuses, and SHA-256 hashes.
-- **`setup-generator.ts`**: Generates `.projectport/setup.sh`, `.projectport/setup.ps1`, and `.projectport/README.md` based on exported `package.json` scripts.
+- **`manifest-generator.ts`**: Produces `.loexporter/export-manifest.json` documenting full metadata, extraction method, file statuses, and SHA-256 hashes.
+- **`setup-generator.ts`**: Generates `.loexporter/setup.sh`, `.loexporter/setup.ps1`, and `.loexporter/README.md` based on exported `package.json` scripts.
 
 ### 3. Extension UI & Background (`src/popup/`, `src/background.ts`)
-- **`src/popup/`**: Renders 5 clear states: `unsupported`, `ready`, `scanning`, `exporting`, `completed`, and `failed`.
+- **`src/popup/`**: Renders 6 clear states: `unsupported`, `ready`, `scanning`, `exporting`, `completed`, `completed-with-warnings`, and `failed`.
 - **`src/background.ts`**: Coordinates between content scripts, popup, and browser download API.

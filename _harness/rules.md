@@ -7,7 +7,7 @@ description: Constraints, boundaries, and evolution rules
 
 # Hard Rules, Guardrails & Constraints
 
-All AI agents working on ProjectPort MUST strictly follow these rules without exception.
+All AI agents working on LoExporter MUST strictly follow these rules without exception.
 
 ---
 
@@ -49,7 +49,7 @@ To maintain an audit-friendly open-source repository and transparent evolution:
 - **Decoupled Platform Adapters:** Base44 selectors, DOM traversal logic, and page hooks MUST remain quarantined inside `src/adapters/base44/`. Generic export engine modules (`src/engine/`) must never import or reference platform-specific code.
 - **Faithful Source Preservation (FR-006):** Never prettify, format, transpile, rewrite imports, or normalize exported source code.
 - **Path Traversal Protection (FR-005, Section 16):** Reject any path containing `../`, absolute root slashes, or Windows drive prefixes. Surface duplicate canonical paths as integrity errors.
-- **Fail-Closed Reporting (FR-004, Section 17):** If files fail to export, generate a partial ZIP and explicitly document failures in `.projectport/export-manifest.json`. Never label an incomplete export as "Complete".
+- **Fail-Closed Reporting (FR-004, Section 17):** If files fail to export, generate a partial ZIP and explicitly document failures in `.loexporter/export-manifest.json`. Never label an incomplete export as "Complete".
 
 ---
 

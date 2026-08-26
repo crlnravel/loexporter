@@ -1,8 +1,8 @@
-# ProjectPort 🚀
+# LoExporter 🚀
 
 > **Open-source Chrome Extension for exporting browser-based application builders into clean, structured local projects.**
 
-ProjectPort enables developers and builders using web-based IDEs and AI app builders (starting with **Base44**) to export their complete accessible project source into an organized ZIP archive with a single click—preserving exact directory structures and raw file fidelity.
+LoExporter enables developers and builders using web-based IDEs and AI app builders (starting with **Base44**) to export their complete accessible project source into an organized ZIP archive with a single click—preserving exact directory structures and raw file fidelity.
 
 ---
 
@@ -11,7 +11,7 @@ ProjectPort enables developers and builders using web-based IDEs and AI app buil
 - **🔒 100% Local & Private:** All discovery, reading, and ZIP compilation happen directly in your browser. Zero source code or telemetry is ever uploaded to external servers.
 - **📁 Directory Structure Preservation:** Reconstructs full nested hierarchies (`src/`, `base44/entities/`, `functions/`, config files) without flattening or modifying paths.
 - **✨ Raw Source Fidelity:** Preserves exact original code, formatting, and configuration files without unwanted conversions, transpilation, or stripping.
-- **📜 Transparent Export Manifest:** Generates a complete `.projectport/export-manifest.json` reporting successful, skipped, or failed files.
+- **📜 Transparent Export Manifest:** Generates a complete `.loexporter/export-manifest.json` reporting successful, skipped, or failed files.
 - **🛠️ Instant Local Setup Helpers:** Generates optional setup scripts (`setup.sh`, `setup.ps1`) and documentation to quickly run `npm install` and `npm run dev` locally.
 - **🔌 Modular Adapter Architecture:** Cleanly decoupled platform adapters (`Base44Adapter`) feeding into a platform-agnostic export engine, ready for future platforms (Lovable, Replit, Bolt).
 

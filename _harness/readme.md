@@ -5,11 +5,11 @@ scope: project-context
 description: Project context and harness overview
 ---
 
-# Harness Overview: ProjectPort (`lo-exporter`)
+# Harness Overview: LoExporter (`lo-exporter`)
 
-Welcome to the AI agent harness for **ProjectPort** (`lo-exporter`).
+Welcome to the AI agent harness for **LoExporter** (`lo-exporter`).
 
-ProjectPort is an open-source (MIT Licensed) Manifest V3 Google Chrome extension built with TypeScript, Vite, and CRXJS. Its primary mission is to provide faithful, 100% local, one-click export of browser-based application builders (starting with **Base44**) into cleanly structured, runnable local projects packaged as ZIP archives.
+LoExporter is an open-source (MIT Licensed) Manifest V3 Google Chrome extension built with TypeScript, Vite, and CRXJS. Its primary mission is to provide faithful, 100% local, one-click export of browser-based application builders (starting with **Base44**) into cleanly structured, runnable local projects packaged as ZIP archives.
 
 ---
 

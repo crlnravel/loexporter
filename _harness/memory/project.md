@@ -5,13 +5,13 @@ scope: project
 
 # Project Memory
 
-Durable long-term project knowledge, architectural decisions, and platform discoveries for **ProjectPort**.
+Durable long-term project knowledge, architectural decisions, and platform discoveries for **LoExporter**.
 
 ---
 
 ## 🏛️ Foundational Architectural Decisions
 
-- **Product Identity:** ProjectPort (`lo-exporter`) is an open-source (MIT Licensed) Manifest V3 Chrome extension.
+- **Product Identity:** LoExporter (`lo-exporter`) is an open-source (MIT Licensed) Manifest V3 Chrome extension.
 - **Mission:** One-click, 100% local, high-fidelity export of browser-based application builders (V1: Base44) into structured, runnable local ZIP archives.
 - **Tech Stack:** TypeScript 7.x, Vite 8.x, `@crxjs/vite-plugin`.
 - **Decoupled Adapter Architecture:**
@@ -33,7 +33,7 @@ Durable long-term project knowledge, architectural decisions, and platform disco
 
 - **Micro-Commits Policy:** All agent contributions must be committed atomically using Conventional Commits after passing `npm run typecheck` and build checks.
 - **Source Code Preservation:** Never format, transpile, or rewrite exported user code. Preserve raw file fidelity and relative directory structures.
-- **Fail-Closed Reporting:** Incomplete exports are clearly marked as partial with an itemized failure log in `.projectport/export-manifest.json`.
+- **Fail-Closed Reporting:** Incomplete exports are clearly marked as partial with an itemized failure log in `.loexporter/export-manifest.json`.
 
 ---
 
@@ -98,8 +98,8 @@ package.json, vite.config.js, components.json, index.html, .env.local
 - Installed `fflate` for browser-native client-side ZIP packaging.
 - Implemented `src/engine/path-safety.ts`: Normalization, directory traversal rejection (`../`), absolute path blocking, duplicate canonical path collision detection.
 - Implemented `src/engine/hash.ts`: SHA-256 computation using Web Crypto API (`crypto.subtle.digest`).
-- Implemented `src/engine/manifest-generator.ts`: Schema v1 `.projectport/export-manifest.json` builder with status/byte counters.
-- Implemented `src/engine/setup-generator.ts`: Generates `.projectport/README.md`, `setup.sh`, and `setup.ps1` with environment variable detection (`VITE_*`).
+- Implemented `src/engine/manifest-generator.ts`: Schema v1 `.loexporter/export-manifest.json` builder with status/byte counters.
+- Implemented `src/engine/setup-generator.ts`: Generates `.loexporter/README.md`, `setup.sh`, and `setup.ps1` with environment variable detection (`VITE_*`).
 - Implemented `src/engine/zip.ts`: ZIP binary blob compilation using `fflate`.
 - Implemented `src/engine/exporter.ts`: Pipeline orchestrator running validation -> hashing -> manifest -> setup helpers -> ZIP packaging -> progress reporting.
 
@@ -111,5 +111,5 @@ package.json, vite.config.js, components.json, index.html, .env.local
 - Added comprehensive styles in `src/shared/styles.css` for stat cards, status badges, progress bars, and alert callouts.
 
 ### Milestone 4: Live Testing & Quality Assurance (Next)
-- Target: Manual browser testing on live Base44 projects, verifying `.projectport/export-manifest.json` completeness and ZIP file integrity.
+- Target: Manual browser testing on live Base44 projects, verifying `.loexporter/export-manifest.json` completeness and ZIP file integrity.
 

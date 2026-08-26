@@ -1,4 +1,4 @@
-# PRD — ProjectPort
+# PRD — LoExporter
 
 ### Base44 Project Exporter — Working Name
 
@@ -14,7 +14,7 @@
 
 # 1. Introduction
 
-ProjectPort is a Chrome extension that exports the source files of browser-based application builders into a correctly structured local project.
+LoExporter is a Chrome extension that exports the source files of browser-based application builders into a correctly structured local project.
 
 The initial release supports **Base44 only**.
 
@@ -23,13 +23,13 @@ Base44-specific behavior is concentrated primarily around its SDK, Vite plugin, 
 
 Base44's SDK is publicly designed to work both inside Base44-generated projects and from external applications, allowing external frontends to continue using Base44's managed backend.
 
-Therefore, ProjectPort V1 will focus on:
+Therefore, LoExporter V1 will focus on:
 
 > **Faithfully extracting and packaging the project the user can already access, rather than attempting to rewrite or migrate it.**
 
-Base44 currently provides official ZIP/GitHub export functionality on paid plans. ProjectPort must not attempt to bypass authentication, impersonate a paid account, or circumvent server-side authorization. It only automates collection and organization of project content that the user's current authenticated browser session is already permitted to access.
+Base44 currently provides official ZIP/GitHub export functionality on paid plans. LoExporter must not attempt to bypass authentication, impersonate a paid account, or circumvent server-side authorization. It only automates collection and organization of project content that the user's current authenticated browser session is already permitted to access.
 
-As an open-source project, ProjectPort prioritizes total transparency, local auditability, zero external data collection, and community-driven platform adapter development.
+As an open-source project, LoExporter prioritizes total transparency, local auditability, zero external data collection, and community-driven platform adapter development.
 
 ---
 
@@ -72,7 +72,7 @@ The core job to be done is:
 
 # 3. Product Goal
 
-A user should be able to open their Base44 project, click ProjectPort, and receive a ZIP containing the complete set of project files that ProjectPort can legitimately access from that session.
+A user should be able to open their Base44 project, click LoExporter, and receive a ZIP containing the complete set of project files that LoExporter can legitimately access from that session.
 
 The export should preserve the original project closely enough that, where the original Base44 project supports local execution, the user can proceed toward:
 
@@ -89,15 +89,15 @@ The attached Base44 README explicitly describes local development using `npm ins
 
 # 4. Success Definition
 
-ProjectPort V1 is successful when:
+LoExporter V1 is successful when:
 
 1. A Base44 project containing dozens or hundreds of accessible source files can be exported without manually opening and saving each file.
 2. Exported files retain their correct relative paths.
-3. ProjectPort does not silently omit files.
+3. LoExporter does not silently omit files.
 4. Source file contents are not intentionally modified.
 5. The resulting ZIP clearly reports which files succeeded or failed.
 6. Typical Base44 projects can be exported in under 60 seconds, with a stretch target of under 30 seconds.
-7. No project source code is transmitted to ProjectPort-operated servers.
+7. No project source code is transmitted to LoExporter-operated servers.
 8. The architecture permits another platform adapter to be added without rewriting the ZIP/export engine.
 
 ---
@@ -152,7 +152,7 @@ A user who intends to:
 
 # 7. Solution Overview
 
-ProjectPort operates as a local extraction pipeline.
+LoExporter operates as a local extraction pipeline.
 
 ```text
 ┌──────────────────────────┐
@@ -209,21 +209,21 @@ The export pipeline MUST NOT know how Base44 works internally.
 ```text
 User opens Base44 project
         ↓
-User clicks ProjectPort
+User clicks LoExporter
         ↓
-ProjectPort detects Base44
+LoExporter detects Base44
         ↓
-ProjectPort scans project
+LoExporter scans project
         ↓
 "126 files found"
         ↓
 User clicks Export ZIP
         ↓
-ProjectPort extracts files
+LoExporter extracts files
         ↓
 Progress displayed
         ↓
-ProjectPort validates export
+LoExporter validates export
         ↓
 ZIP generated locally
         ↓
@@ -233,7 +233,7 @@ Browser downloads project.zip
 Example extension UI:
 
 ```text
-ProjectPort
+LoExporter
 
 Base44 project detected
 
@@ -286,7 +286,7 @@ Export completed with warnings
 123 files exported
 3 files could not be read
 
-See .projectport/export-manifest.json
+See .loexporter/export-manifest.json
 for details.
 
 [ Download ZIP ]
@@ -298,11 +298,11 @@ for details.
 
 ## US-001 — Detect Base44
 
-As a Base44 user, I want ProjectPort to detect when I am viewing a supported Base44 project so that I know whether the project can be exported.
+As a Base44 user, I want LoExporter to detect when I am viewing a supported Base44 project so that I know whether the project can be exported.
 
 ## US-002 — Discover Files
 
-As a Base44 user, I want ProjectPort to discover the project's files automatically so that I do not need to enumerate them manually.
+As a Base44 user, I want LoExporter to discover the project's files automatically so that I do not need to enumerate them manually.
 
 ## US-003 — Preserve Structure
 
@@ -310,7 +310,7 @@ As a Base44 user, I want exported files to preserve their original directories s
 
 ## US-004 — Export All Accessible Files
 
-As a Base44 user, I want ProjectPort to export all project files accessible to my current session so that I receive the most complete project possible.
+As a Base44 user, I want LoExporter to export all project files accessible to my current session so that I receive the most complete project possible.
 
 ## US-005 — Export ZIP
 
@@ -322,7 +322,7 @@ As a Base44 user, I want to see export progress so that I know the extension is 
 
 ## US-007 — See Failures
 
-As a Base44 user, I want ProjectPort to explicitly report files it cannot retrieve so that I never mistake a partial export for a complete one.
+As a Base44 user, I want LoExporter to explicitly report files it cannot retrieve so that I never mistake a partial export for a complete one.
 
 ## US-008 — Local Setup Help
 
@@ -330,11 +330,11 @@ As a Base44 user, I want setup instructions included with the project so that I 
 
 ## US-009 — Preserve Original Source
 
-As a Base44 user, I want ProjectPort to avoid modifying my source code so that the export remains faithful to Base44's version.
+As a Base44 user, I want LoExporter to avoid modifying my source code so that the export remains faithful to Base44's version.
 
 ## US-010 — Local Processing
 
-As a privacy-conscious user, I want my project's source files processed entirely on my computer so that ProjectPort does not receive my source code.
+As a privacy-conscious user, I want my project's source files processed entirely on my computer so that LoExporter does not receive my source code.
 
 ## US-011 — Cancel Export
 
@@ -342,7 +342,7 @@ As a user, I want to cancel an export in progress so that I am not forced to wai
 
 ## US-012 — Support Future Builders
 
-As a ProjectPort developer, I want platform-specific extraction implemented through adapters so that Lovable, Replit, Bolt, and future platforms can be added without rewriting the export engine.
+As a LoExporter developer, I want platform-specific extraction implemented through adapters so that Lovable, Replit, Bolt, and future platforms can be added without rewriting the export engine.
 
 ---
 
@@ -350,7 +350,7 @@ As a ProjectPort developer, I want platform-specific extraction implemented thro
 
 ## FR-001 — Platform Detection
 
-ProjectPort MUST determine whether the active page represents a supported Base44 project.
+LoExporter MUST determine whether the active page represents a supported Base44 project.
 
 Detection SHOULD use multiple signals where possible:
 
@@ -368,7 +368,7 @@ Detection MUST NOT depend exclusively on one CSS class or unstable visual select
 
 ## FR-002 — Project Metadata
 
-ProjectPort SHOULD obtain:
+LoExporter SHOULD obtain:
 
 ```ts
 interface ProjectMetadata {
@@ -387,7 +387,7 @@ Unknown optional values MUST remain undefined rather than being guessed.
 
 ## FR-003 — File Discovery
 
-ProjectPort MUST discover every project file that its extraction method can access.
+LoExporter MUST discover every project file that its extraction method can access.
 
 Directories MUST be represented recursively.
 
@@ -403,7 +403,7 @@ src
  └── pages
 ```
 
-ProjectPort MUST NOT rely on manually scrolling the file tree unless no better extraction strategy exists.
+LoExporter MUST NOT rely on manually scrolling the file tree unless no better extraction strategy exists.
 
 Virtualized trees MUST be handled if Base44 renders only visible rows at once.
 
@@ -437,7 +437,7 @@ src/components/ui/breadcrumb.jsx
 
 inside the ZIP.
 
-ProjectPort MUST NOT:
+LoExporter MUST NOT:
 
 - flatten directories;
 - rename source files;
@@ -449,9 +449,9 @@ ProjectPort MUST NOT:
 
 ## FR-006 — Content Preservation
 
-ProjectPort MUST preserve retrieved source content without intentional transformation.
+LoExporter MUST preserve retrieved source content without intentional transformation.
 
-ProjectPort MUST NOT:
+LoExporter MUST NOT:
 
 - prettify code;
 - run formatters;
@@ -461,15 +461,15 @@ ProjectPort MUST NOT:
 - normalize project architecture;
 - regenerate configuration files that already exist.
 
-If raw bytes are available, ProjectPort SHOULD preserve them directly.
+If raw bytes are available, LoExporter SHOULD preserve them directly.
 
-If only editor text is available, ProjectPort MUST export the exact text returned by that extraction mechanism encoded as UTF-8.
+If only editor text is available, LoExporter MUST export the exact text returned by that extraction mechanism encoded as UTF-8.
 
 ---
 
 ## FR-007 — ZIP Generation
 
-ProjectPort MUST create one ZIP archive.
+LoExporter MUST create one ZIP archive.
 
 Filename:
 
@@ -487,27 +487,27 @@ The ZIP MUST be generated locally.
 
 ---
 
-## FR-008 — ProjectPort Metadata
+## FR-008 — LoExporter Metadata
 
-Generated ProjectPort files MUST be isolated from original source files.
+Generated LoExporter files MUST be isolated from original source files.
 
 Default namespace:
 
 ```text
-.projectport/
+.loexporter/
 ```
 
 Example:
 
 ```text
-.projectport/
+.loexporter/
 ├── export-manifest.json
 ├── README.md
 ├── setup.sh
 └── setup.ps1
 ```
 
-If `.projectport/` already exists in the original project, ProjectPort MUST choose a non-conflicting generated directory and MUST NOT overwrite the existing directory.
+If `.loexporter/` already exists in the original project, LoExporter MUST choose a non-conflicting generated directory and MUST NOT overwrite the existing directory.
 
 ---
 
@@ -559,7 +559,7 @@ The manifest MUST NOT contain Base44 authentication cookies, access tokens, sess
 
 ## FR-010 — Export Report
 
-`.projectport/README.md` MUST explain:
+`.loexporter/README.md` MUST explain:
 
 - source platform;
 - export timestamp;
@@ -576,25 +576,25 @@ The report MUST clearly distinguish between:
 ```text
 Successfully exported
 Failed to export
-Generated by ProjectPort
+Generated by LoExporter
 ```
 
 ---
 
 ## FR-011 — Local Setup Script
 
-If `package.json` exists, ProjectPort MUST generate optional setup helpers.
+If `package.json` exists, LoExporter MUST generate optional setup helpers.
 
 Unix/macOS:
 
 ```text
-.projectport/setup.sh
+.loexporter/setup.sh
 ```
 
 Windows:
 
 ```text
-.projectport/setup.ps1
+.loexporter/setup.ps1
 ```
 
 V1 behavior:
@@ -613,7 +613,7 @@ For the supplied Base44 example, the project already declares:
 "build": "vite build"
 ```
 
-so ProjectPort should use the existing scripts rather than inventing new ones.
+so LoExporter should use the existing scripts rather than inventing new ones.
 
 The setup script MUST NOT overwrite:
 
@@ -645,7 +645,7 @@ index.html
 src/**
 ```
 
-ProjectPort MUST export these files rather than attempting to recreate them.
+LoExporter MUST export these files rather than attempting to recreate them.
 
 The supplied `components.json`, for example, already declares normal shadcn aliases and Tailwind settings.
 
@@ -667,14 +667,14 @@ without interpreting or converting them.
 
 ## B44-003 — Base44 SDK
 
-ProjectPort MUST preserve existing dependencies such as:
+LoExporter MUST preserve existing dependencies such as:
 
 ```text
 @base44/sdk
 @base44/vite-plugin
 ```
 
-ProjectPort MUST NOT attempt to automatically replace them.
+LoExporter MUST NOT attempt to automatically replace them.
 
 Base44 publicly supports use of its SDK from external frontends, so maintaining this dependency is a valid V1 portability strategy.
 
@@ -682,7 +682,7 @@ Base44 publicly supports use of its SDK from external frontends, so maintaining 
 
 ## B44-004 — Environment Detection
 
-ProjectPort SHOULD detect references to environment variables such as:
+LoExporter SHOULD detect references to environment variables such as:
 
 ```text
 VITE_BASE44_APP_ID
@@ -691,9 +691,9 @@ VITE_BASE44_APP_BASE_URL
 
 The supplied Base44 README requires these values for local execution.
 
-ProjectPort MAY place variable names in setup documentation.
+LoExporter MAY place variable names in setup documentation.
 
-ProjectPort MUST NOT attempt to retrieve secret values from Base44's private secret storage.
+LoExporter MUST NOT attempt to retrieve secret values from Base44's private secret storage.
 
 ---
 
@@ -701,7 +701,7 @@ ProjectPort MUST NOT attempt to retrieve secret values from Base44's private sec
 
 The exact Base44 extraction mechanism remains a technical discovery item.
 
-ProjectPort MUST expose extraction behind an abstraction rather than coupling the export engine to a single technique.
+LoExporter MUST expose extraction behind an abstraction rather than coupling the export engine to a single technique.
 
 ```ts
 type ExtractionMethod =
@@ -725,7 +725,7 @@ Preferred strategy order:
 
 The chosen mechanism MUST only operate with the permissions of the current browser session.
 
-ProjectPort MUST NOT attempt to defeat a server response indicating that the current account is unauthorized.
+LoExporter MUST NOT attempt to defeat a server response indicating that the current account is unauthorized.
 
 ---
 
@@ -799,7 +799,7 @@ No Base44 DOM selectors, Base44 URLs, or Base44 data structures may exist inside
 
 # 14. Chrome Extension Architecture
 
-ProjectPort V1 MUST use the current Chrome Extensions platform rather than legacy extension architecture.
+LoExporter V1 MUST use the current Chrome Extensions platform rather than legacy extension architecture.
 
 Suggested architecture:
 
@@ -835,7 +835,7 @@ Suggested architecture:
 └──────────────────────────────┘
 ```
 
-Chrome's scripting API supports execution either in the extension's isolated JavaScript world or the host page's `MAIN` world, which allows ProjectPort to inspect page-owned runtime state when technically necessary.
+Chrome's scripting API supports execution either in the extension's isolated JavaScript world or the host page's `MAIN` world, which allows LoExporter to inspect page-owned runtime state when technically necessary.
 
 ---
 
@@ -869,7 +869,7 @@ Chrome specifically recommends minimizing permissions and using `activeTab` wher
 
 # 16. Path Safety Rules
 
-Before adding any file to the ZIP, ProjectPort MUST normalize its path.
+Before adding any file to the ZIP, LoExporter MUST normalize its path.
 
 The following MUST be rejected:
 
@@ -892,7 +892,7 @@ to:
 src/components/Button.jsx
 ```
 
-ProjectPort MUST detect duplicate canonical paths.
+LoExporter MUST detect duplicate canonical paths.
 
 Duplicate paths MUST NOT silently overwrite each other.
 
@@ -902,7 +902,7 @@ A duplicate path SHOULD be treated as an export integrity error and surfaced to 
 
 # 17. Failure Handling
 
-ProjectPort MUST prefer a partial but explicitly documented export over silently producing an incomplete project.
+LoExporter MUST prefer a partial but explicitly documented export over silently producing an incomplete project.
 
 Example:
 
@@ -924,7 +924,7 @@ Example:
 }
 ```
 
-ProjectPort MUST distinguish:
+LoExporter MUST distinguish:
 
 ```text
 Extraction failure
@@ -934,13 +934,13 @@ Duplicate path
 Cancelled by user
 ```
 
-ProjectPort MUST NOT label an export "Complete" when any required discovered file has failed.
+LoExporter MUST NOT label an export "Complete" when any required discovered file has failed.
 
 ---
 
 # 18. Export Integrity
 
-Where practical, ProjectPort SHOULD calculate SHA-256 hashes for successfully retrieved files.
+Where practical, LoExporter SHOULD calculate SHA-256 hashes for successfully retrieved files.
 
 Example:
 
@@ -970,31 +970,31 @@ Project source MUST be processed locally in V1.
 
 ## SEC-002
 
-Project source MUST NOT be uploaded to a ProjectPort backend.
+Project source MUST NOT be uploaded to a LoExporter backend.
 
 ## SEC-003
 
-ProjectPort MUST NOT collect browser cookies.
+LoExporter MUST NOT collect browser cookies.
 
 ## SEC-004
 
-ProjectPort MUST NOT store Base44 session credentials.
+LoExporter MUST NOT store Base44 session credentials.
 
 ## SEC-005
 
-ProjectPort MUST NOT inspect unrelated browser tabs.
+LoExporter MUST NOT inspect unrelated browser tabs.
 
 ## SEC-006
 
-ProjectPort MUST NOT request permissions solely because they might become useful in a future release.
+LoExporter MUST NOT request permissions solely because they might become useful in a future release.
 
 ## SEC-007
 
-ProjectPort MUST NOT attempt to access Base44 resources rejected by the server for the current account.
+LoExporter MUST NOT attempt to access Base44 resources rejected by the server for the current account.
 
 ## SEC-008
 
-ProjectPort MUST NOT claim that an incomplete export is complete.
+LoExporter MUST NOT claim that an incomplete export is complete.
 
 ## SEC-009
 
@@ -1118,7 +1118,7 @@ Binary extraction MUST NOT be considered supported until validated separately fr
 
 ## SPIKE-007 — Official Export Comparison
 
-If a legitimate paid Base44 test account is available, generate an official Base44 ZIP and compare it against a ProjectPort export of the same project.
+If a legitimate paid Base44 test account is available, generate an official Base44 ZIP and compare it against a LoExporter export of the same project.
 
 Compare:
 
@@ -1190,7 +1190,7 @@ This should become the project's golden fidelity test.
 - [x] Add an export manifest to every archive.
 - [x] Record discovered, successful, failed, and skipped file counts.
 - [x] Record the extraction mechanism.
-- [x] Record the ProjectPort version.
+- [x] Record the LoExporter version.
 - [x] Record the export timestamp.
 - [x] Record individual file errors.
 - [x] Never store Base44 authentication tokens in the manifest.
@@ -1207,7 +1207,7 @@ This should become the project's golden fidelity test.
 
 ## Privacy
 
-- [x] Upload zero source-code bytes to ProjectPort infrastructure.
+- [x] Upload zero source-code bytes to LoExporter infrastructure.
 - [x] Read only the user-invoked active tab.
 - [x] Avoid `<all_urls>` permission for V1.
 - [x] Store no Base44 authentication credentials.
@@ -1238,7 +1238,7 @@ This should become the project's golden fidelity test.
  - V1 exports ZIP only.
  - GitHub integration is not required for V1.
  - No user account is required.
- - No ProjectPort backend is required.
+ - No LoExporter backend is required.
  - No cloud project storage is permitted in V1.
  - Project is open-source under the MIT License with public issue tracking and contribution workflows.
 
@@ -1347,12 +1347,12 @@ file tree signature
 editor signature
 ```
 
-If the adapter determines that Base44's current page structure is incompatible with the known extractor, ProjectPort SHOULD fail closed.
+If the adapter determines that Base44's current page structure is incompatible with the known extractor, LoExporter SHOULD fail closed.
 
 Preferred result:
 
 ```text
-Base44 changed something that ProjectPort
+Base44 changed something that LoExporter
 doesn't recognize yet.
 
 Export was not started.
@@ -1430,7 +1430,7 @@ When an official Base44 export is legitimately available:
 ```text
 Base44 official export
           vs.
-ProjectPort export
+LoExporter export
 ```
 
 compare file lists and hashes.
@@ -1633,7 +1633,7 @@ Future ────┘
      ZIP  GitHub Local
 ```
 
-This architecture allows ProjectPort to remain simple at the user level:
+This architecture allows LoExporter to remain simple at the user level:
 
 > **Open project → Export project**
 
@@ -1643,7 +1643,7 @@ while platform-specific complexity remains isolated internally.
 
 # 31. Launch Criteria
 
-ProjectPort V1 MUST NOT launch publicly until:
+LoExporter V1 MUST NOT launch publicly until:
 
 - [ ] Base44 project detection is reliable.
 - [ ] File discovery works on nested projects.
@@ -1719,6 +1719,6 @@ The product principle is:
 
 > **Don't rewrite what can simply be exported correctly.**
 
-ProjectPort's first responsibility is to reconstruct the user's accessible project accurately, transparently, and quickly.
+LoExporter's first responsibility is to reconstruct the user's accessible project accurately, transparently, and quickly.
 
 Migration, conversion, deployment, and synchronization can be built later on top of that reliable foundation.
