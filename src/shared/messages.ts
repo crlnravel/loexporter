@@ -25,6 +25,20 @@ export interface DetectPlatformResponse {
   error?: string;
 }
 
+export interface GetMetadataRequest {
+  type: 'GET_METADATA';
+  payload?: {
+    tabId?: number;
+    context?: BrowserContext;
+  };
+}
+
+export interface GetMetadataResponse {
+  success: boolean;
+  metadata?: ProjectMetadata;
+  error?: string;
+}
+
 export interface DiscoverFilesRequest {
   type: 'DISCOVER_FILES';
   payload: {
@@ -74,12 +88,14 @@ export interface PingResponse {
 
 export type ExtensionMessage =
   | DetectPlatformRequest
+  | GetMetadataRequest
   | DiscoverFilesRequest
   | ReadFileRequest
   | PingRequest;
 
 export type ExtensionResponse =
   | DetectPlatformResponse
+  | GetMetadataResponse
   | DiscoverFilesResponse
   | ReadFileResponse
   | PingResponse;
@@ -98,6 +114,7 @@ export function isExtensionMessage(msg: unknown): msg is ExtensionMessage {
   }
   return (
     msg.type === 'DETECT_PLATFORM' ||
+    msg.type === 'GET_METADATA' ||
     msg.type === 'DISCOVER_FILES' ||
     msg.type === 'READ_FILE' ||
     msg.type === 'PING'
@@ -106,6 +123,10 @@ export function isExtensionMessage(msg: unknown): msg is ExtensionMessage {
 
 export function isDetectPlatformRequest(msg: unknown): msg is DetectPlatformRequest {
   return isObject(msg) && msg.type === 'DETECT_PLATFORM';
+}
+
+export function isGetMetadataRequest(msg: unknown): msg is GetMetadataRequest {
+  return isObject(msg) && msg.type === 'GET_METADATA';
 }
 
 export function isDiscoverFilesRequest(msg: unknown): msg is DiscoverFilesRequest {

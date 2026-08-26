@@ -1,9 +1,10 @@
 import { Base44Adapter } from './adapters/base44';
-import type { BrowserContext } from './adapters/types';
+import type { BrowserContext, ProjectMetadata } from './adapters/types';
 import {
   isDetectPlatformRequest,
   isDiscoverFilesRequest,
   isExtensionMessage,
+  isGetMetadataRequest,
   isPingRequest,
   isReadFileRequest,
   type ExtensionResponse,
@@ -77,10 +78,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
 
         const isBase44 = await base44Adapter.detect(context);
         if (isBase44) {
+          let metadata: ProjectMetadata | undefined;
+          try {
+            metadata = await base44Adapter.getProjectMetadata(context);
+          } catch (err) {
+            console.warn('[ProjectPort] Failed to retrieve project metadata:', err);
+          }
+
           sendResponse({
             success: true,
             detected: true,
             platform: base44Adapter.id,
+            metadata,
           });
           return;
         }
@@ -94,6 +103,35 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
         sendResponse({
           success: false,
           detected: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    })();
+    return true;
+  }
+
+  if (isGetMetadataRequest(message)) {
+    void (async () => {
+      try {
+        const context =
+          message.payload?.context ||
+          (await resolveActiveTabContext(message.payload?.tabId));
+        if (!context) {
+          sendResponse({
+            success: false,
+            error: 'No active tab context available.',
+          });
+          return;
+        }
+
+        const metadata = await base44Adapter.getProjectMetadata(context);
+        sendResponse({
+          success: true,
+          metadata,
+        });
+      } catch (err) {
+        sendResponse({
+          success: false,
           error: err instanceof Error ? err.message : String(err),
         });
       }
