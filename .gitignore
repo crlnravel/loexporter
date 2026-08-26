@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+*.local.md
+_harness/memory/agents/*.local.md
