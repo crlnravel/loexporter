@@ -358,3 +358,234 @@ select:focus-visible {
     flex-direction: column;
   }
 }
+
+/* ==========================================
+   ProjectPort Popup States & UI Components
+   ========================================== */
+
+.state-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.project-title-box {
+  margin-bottom: 4px;
+}
+
+.project-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+  color: #14251f;
+  word-break: break-word;
+}
+
+.project-url {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #647770;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checklist {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #2a4037;
+  font-weight: 600;
+}
+
+.check-icon {
+  color: #2b8b69;
+  font-weight: 800;
+}
+
+.action-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.primary-action-btn {
+  width: 100%;
+  padding: 12px 16px;
+  color: #f7fff8;
+  background: #1f6b52;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 12px rgba(31, 107, 82, 0.22);
+  transition: background 160ms ease, transform 100ms ease;
+}
+
+.primary-action-btn:hover {
+  background: #18533f;
+}
+
+.primary-action-btn:active {
+  transform: scale(0.98);
+}
+
+.cancel-btn {
+  width: 100%;
+  padding: 8px 12px;
+  color: #733c3c;
+  background: #fdf2f2;
+  border: 1px solid #f2cfcf;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 160ms ease;
+}
+
+.cancel-btn:hover {
+  background: #fae4e4;
+}
+
+.progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f3b30;
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: #dde5e0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2b8b69, #38b78a);
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+
+.current-file-label {
+  font-size: 11px;
+  color: #647770;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.stat-card {
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(51, 93, 76, 0.1);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1f6b52;
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: #647770;
+  margin-top: 2px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.badge-success {
+  color: #185a40;
+  background: #d9f3e5;
+}
+
+.badge-warning {
+  color: #8c5916;
+  background: #fdf3d8;
+}
+
+.badge-error {
+  color: #8a2424;
+  background: #fde6e6;
+}
+
+.badge-neutral {
+  color: #567068;
+  background: #e4ece7;
+}
+
+.alert-callout {
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 8px 0;
+}
+
+.alert-callout-warning {
+  color: #724610;
+  background: #fef8eb;
+  border: 1px solid #fbe7be;
+}
+
+.alert-callout-error {
+  color: #7b2121;
+  background: #fdf0f0;
+  border: 1px solid #f8cdcd;
+}
+
+.pulse-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(43, 139, 105, 0.2);
+  border-top-color: #2b8b69;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
