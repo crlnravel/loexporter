@@ -5,6 +5,13 @@ import type {
   ProjectMetadata,
 } from '../adapters/types';
 
+export type {
+  BrowserContext,
+  FileContent,
+  ProjectFile,
+  ProjectMetadata,
+};
+
 // ==========================================
 // Message Request & Response Definitions
 // ==========================================
@@ -69,6 +76,52 @@ export interface ReadFileResponse {
   error?: string;
 }
 
+export interface StartExportRequest {
+  type: 'START_EXPORT';
+  payload?: {
+    tabId?: number;
+    context?: BrowserContext;
+  };
+}
+
+export interface StartExportResponse {
+  success: boolean;
+  downloadId?: number;
+  filename?: string;
+  summary?: {
+    discovered: number;
+    succeeded: number;
+    failed: number;
+    skipped: number;
+    totalBytes: number;
+  };
+  warnings?: string[];
+  error?: string;
+}
+
+export interface CancelExportRequest {
+  type: 'CANCEL_EXPORT';
+  payload?: {
+    tabId?: number;
+  };
+}
+
+export interface CancelExportResponse {
+  success: boolean;
+  cancelled: boolean;
+}
+
+export interface ExportProgressMessage {
+  type: 'EXPORT_PROGRESS';
+  payload: {
+    phase: 'discovering' | 'reading' | 'validating' | 'hashing' | 'generating-manifest' | 'generating-setup' | 'building-zip' | 'downloading';
+    current: number;
+    total: number;
+    currentFile?: string;
+    percent: number;
+  };
+}
+
 export interface PingRequest {
   type: 'PING';
   payload?: {
@@ -91,6 +144,9 @@ export type ExtensionMessage =
   | GetMetadataRequest
   | DiscoverFilesRequest
   | ReadFileRequest
+  | StartExportRequest
+  | CancelExportRequest
+  | ExportProgressMessage
   | PingRequest;
 
 export type ExtensionResponse =
@@ -98,6 +154,8 @@ export type ExtensionResponse =
   | GetMetadataResponse
   | DiscoverFilesResponse
   | ReadFileResponse
+  | StartExportResponse
+  | CancelExportResponse
   | PingResponse;
 
 // ==========================================
@@ -117,6 +175,9 @@ export function isExtensionMessage(msg: unknown): msg is ExtensionMessage {
     msg.type === 'GET_METADATA' ||
     msg.type === 'DISCOVER_FILES' ||
     msg.type === 'READ_FILE' ||
+    msg.type === 'START_EXPORT' ||
+    msg.type === 'CANCEL_EXPORT' ||
+    msg.type === 'EXPORT_PROGRESS' ||
     msg.type === 'PING'
   );
 }
@@ -140,6 +201,18 @@ export function isReadFileRequest(msg: unknown): msg is ReadFileRequest {
     isObject(msg.payload) &&
     isObject((msg.payload as Record<string, unknown>).file)
   );
+}
+
+export function isStartExportRequest(msg: unknown): msg is StartExportRequest {
+  return isObject(msg) && msg.type === 'START_EXPORT';
+}
+
+export function isCancelExportRequest(msg: unknown): msg is CancelExportRequest {
+  return isObject(msg) && msg.type === 'CANCEL_EXPORT';
+}
+
+export function isExportProgressMessage(msg: unknown): msg is ExportProgressMessage {
+  return isObject(msg) && msg.type === 'EXPORT_PROGRESS' && isObject(msg.payload);
 }
 
 export function isPingRequest(msg: unknown): msg is PingRequest {
