@@ -1,6 +1,7 @@
 /**
  * ProjectPort Content Script Entry Point.
  * Injected into matching target platform domains (e.g., https://app.base44.com/*).
+ * Provides initial platform detection and acknowledges extraction commands.
  */
 
 interface ContentScriptMessage<T = unknown> {
@@ -29,7 +30,10 @@ chrome.runtime.onMessage.addListener(
 
     switch (message.type) {
       case 'PING':
-        sendResponse({ success: true, data: { status: 'alive', url: window.location.href } });
+        sendResponse({
+          success: true,
+          data: { status: 'alive', url: window.location.href },
+        });
         return true;
 
       case 'DETECT_PLATFORM':
@@ -43,8 +47,50 @@ chrome.runtime.onMessage.addListener(
         });
         return true;
 
+      case 'EXTRACT_METADATA':
+        sendResponse({
+          success: true,
+          data: {
+            acknowledged: true,
+            url: window.location.href,
+            title: document.title,
+          },
+        });
+        return true;
+
+      case 'EXTRACT_FILE_TREE':
+        sendResponse({
+          success: true,
+          data: {
+            acknowledged: true,
+            url: window.location.href,
+          },
+        });
+        return true;
+
+      case 'EXTRACT_FILE_CONTENT': {
+        const payload = message.payload as { path?: string } | undefined;
+        sendResponse({
+          success: true,
+          data: {
+            acknowledged: true,
+            path: payload?.path,
+          },
+        });
+        return true;
+      }
+
+      case 'EXTRACT_ALL_MONACO':
+        sendResponse({
+          success: true,
+          data: {
+            acknowledged: true,
+            url: window.location.href,
+          },
+        });
+        return true;
+
       default:
-        // Let other listeners handle or acknowledge unknown message type
         return false;
     }
   }
