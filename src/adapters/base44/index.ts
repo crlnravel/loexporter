@@ -54,3 +54,4 @@ export class Base44Adapter implements PlatformAdapter {
 
 export * from './types';
 export * from './detector';
+export * from './probes';
