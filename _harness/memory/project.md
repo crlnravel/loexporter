@@ -103,6 +103,13 @@ package.json, vite.config.js, components.json, index.html, .env.local
 - Implemented `src/engine/zip.ts`: ZIP binary blob compilation using `fflate`.
 - Implemented `src/engine/exporter.ts`: Pipeline orchestrator running validation -> hashing -> manifest -> setup helpers -> ZIP packaging -> progress reporting.
 
-### Milestone 3: Popup UI & Download Wiring (In Progress)
-- Target: Full end-to-end user flow inside `src/popup/` (Ready -> Scanning -> Exporting -> Completed/Failed -> Trigger Download via `chrome.downloads`).
+### Milestone 3: Popup UI & Download Wiring (Completed)
+- Implemented full reactive 6-state UI state machine in `src/popup/main.ts` (`unsupported`, `ready`, `scanning`, `exporting`, `completed`, `completed-with-warnings`, `failed`).
+- Added real-time progress bars, phase indicators, file count counters, and active filename monitors via `EXPORT_PROGRESS` broadcasts.
+- Implemented cancellation handling with `CANCEL_EXPORT`.
+- Wired `chrome.downloads.download` using base64 data URLs for client-side ZIP delivery.
+- Added comprehensive styles in `src/shared/styles.css` for stat cards, status badges, progress bars, and alert callouts.
+
+### Milestone 4: Live Testing & Quality Assurance (Next)
+- Target: Manual browser testing on live Base44 projects, verifying `.projectport/export-manifest.json` completeness and ZIP file integrity.
 

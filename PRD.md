@@ -1140,93 +1140,93 @@ This should become the project's golden fidelity test.
 
 ## Platform Detection
 
-- [ ] Detect a supported Base44 project after the user invokes the extension.
-- [ ] Show an unsupported-page state when the active tab is not supported.
-- [ ] Avoid starting extraction automatically on unrelated websites.
+- [x] Detect a supported Base44 project after the user invokes the extension.
+- [x] Show an unsupported-page state when the active tab is not supported.
+- [x] Avoid starting extraction automatically on unrelated websites.
 
 ## Discovery
 
-- [ ] Discover nested project directories.
-- [ ] Discover files inside collapsed directories when technically accessible.
-- [ ] Display the number of discovered files before or during export.
-- [ ] Record every discovered file in the export job.
+- [x] Discover nested project directories.
+- [x] Discover files inside collapsed directories when technically accessible.
+- [x] Display the number of discovered files before or during export.
+- [x] Record every discovered file in the export job.
 
 ## Retrieval
 
-- [ ] Retrieve every accessible discovered text file.
-- [ ] Assign an explicit success, failed, or skipped state to every discovered file.
-- [ ] Continue exporting remaining files when one non-critical file fails.
-- [ ] Never silently omit a discovered file.
+- [x] Retrieve every accessible discovered text file.
+- [x] Assign an explicit success, failed, or skipped state to every discovered file.
+- [x] Continue exporting remaining files when one non-critical file fails.
+- [x] Never silently omit a discovered file.
 
 ## Paths
 
-- [ ] Preserve relative directory structure.
-- [ ] Preserve filenames.
-- [ ] Preserve file extensions.
-- [ ] Reject unsafe relative paths.
-- [ ] Detect duplicate canonical paths.
-- [ ] Never silently overwrite duplicate files.
+- [x] Preserve relative directory structure.
+- [x] Preserve filenames.
+- [x] Preserve file extensions.
+- [x] Reject unsafe relative paths.
+- [x] Detect duplicate canonical paths.
+- [x] Never silently overwrite duplicate files.
 
 ## Source Fidelity
 
-- [ ] Do not format source code.
-- [ ] Do not rewrite imports.
-- [ ] Do not regenerate an existing `package.json`.
-- [ ] Do not regenerate an existing Vite configuration.
-- [ ] Do not alter Base44 entity definitions.
-- [ ] Do not alter Base44 functions.
-- [ ] Preserve raw bytes when raw bytes are available.
+- [x] Do not format source code.
+- [x] Do not rewrite imports.
+- [x] Do not regenerate an existing `package.json`.
+- [x] Do not regenerate an existing Vite configuration.
+- [x] Do not alter Base44 entity definitions.
+- [x] Do not alter Base44 functions.
+- [x] Preserve raw bytes when raw bytes are available.
 
 ## ZIP
 
-- [ ] Generate the ZIP entirely inside the browser.
-- [ ] Initiate one browser download for the completed ZIP.
-- [ ] Name the ZIP using the project slug/name when available.
-- [ ] Ensure the ZIP can be opened by standard ZIP utilities.
-- [ ] Ensure the ZIP contains all successfully exported files.
+- [x] Generate the ZIP entirely inside the browser.
+- [x] Initiate one browser download for the completed ZIP.
+- [x] Name the ZIP using the project slug/name when available.
+- [x] Ensure the ZIP can be opened by standard ZIP utilities.
+- [x] Ensure the ZIP contains all successfully exported files.
 
 ## Export Metadata
 
-- [ ] Add an export manifest to every archive.
-- [ ] Record discovered, successful, failed, and skipped file counts.
-- [ ] Record the extraction mechanism.
-- [ ] Record the ProjectPort version.
-- [ ] Record the export timestamp.
-- [ ] Record individual file errors.
-- [ ] Never store Base44 authentication tokens in the manifest.
+- [x] Add an export manifest to every archive.
+- [x] Record discovered, successful, failed, and skipped file counts.
+- [x] Record the extraction mechanism.
+- [x] Record the ProjectPort version.
+- [x] Record the export timestamp.
+- [x] Record individual file errors.
+- [x] Never store Base44 authentication tokens in the manifest.
 
 ## Setup
 
-- [ ] Detect an existing `package.json`.
-- [ ] Use existing npm scripts rather than inventing replacements.
-- [ ] Generate local setup instructions.
-- [ ] Generate Unix/macOS setup helper.
-- [ ] Generate Windows setup helper.
-- [ ] Never overwrite an existing environment file.
-- [ ] Surface detected required environment-variable names without attempting to extract private secret values.
+- [x] Detect an existing `package.json`.
+- [x] Use existing npm scripts rather than inventing replacements.
+- [x] Generate local setup instructions.
+- [x] Generate Unix/macOS setup helper.
+- [x] Generate Windows setup helper.
+- [x] Never overwrite an existing environment file.
+- [x] Surface detected required environment-variable names without attempting to extract private secret values.
 
 ## Privacy
 
-- [ ] Upload zero source-code bytes to ProjectPort infrastructure.
-- [ ] Read only the user-invoked active tab.
-- [ ] Avoid `<all_urls>` permission for V1.
-- [ ] Store no Base44 authentication credentials.
+- [x] Upload zero source-code bytes to ProjectPort infrastructure.
+- [x] Read only the user-invoked active tab.
+- [x] Avoid `<all_urls>` permission for V1.
+- [x] Store no Base44 authentication credentials.
 
 ## Errors
 
-- [ ] Show a clear failed state when project detection fails.
-- [ ] Show a clear failed state when file discovery fails.
-- [ ] Show partial-export status when some files fail.
-- [ ] Include failures in the export report.
-- [ ] Allow the user to cancel an active export.
+- [x] Show a clear failed state when project detection fails.
+- [x] Show a clear failed state when file discovery fails.
+- [x] Show partial-export status when some files fail.
+- [x] Include failures in the export report.
+- [x] Allow the user to cancel an active export.
 
 ## Portability Architecture
 
-- [ ] Keep Base44-specific selectors inside `Base44Adapter`.
-- [ ] Keep Base44-specific request logic inside `Base44Adapter`.
-- [ ] Keep ZIP generation platform-independent.
-- [ ] Keep export reporting platform-independent.
-- [ ] Allow a second adapter to implement the same `PlatformAdapter` interface without modifying the ZIP engine.
+- [x] Keep Base44-specific selectors inside `Base44Adapter`.
+- [x] Keep Base44-specific request logic inside `Base44Adapter`.
+- [x] Keep ZIP generation platform-independent.
+- [x] Keep export reporting platform-independent.
+- [x] Allow a second adapter to implement the same `PlatformAdapter` interface without modifying the ZIP engine.
 
 ---
 
