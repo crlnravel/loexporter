@@ -13,17 +13,18 @@ severity. Nothing in this plan is "verify and see."
 
 ## 1. Baseline
 
-- Branch: `main`. Last commit: `147ede2` (`docs: rename project to LoExporter across documentation, PRD, and harness`).
+- Branch: `main`. Last recorded baseline commit: `f7ec24b` (`test: add fixture and release validation coverage`).
 - Commit history: three implementation milestones, then documentation/branding work.
 - `_harness/memory/project.md` records Milestones 1-3 complete and Milestone 4 in progress.
-- `package.json:7-24` now provides `build`, `dev`, `preview`, `typecheck`, `test`, and `test:watch`, with a Node `>=24` engine requirement.
+- `package.json:7-25` now provides `build`, `dev`, `preview`, `typecheck`, `test`, `test:watch`, and `verify:archive`, with a Node `>=24` engine requirement.
 - Vitest and happy-dom are installed as devDependencies; the current suite contains engine, adapter, popup utility, manifest, download, fixture, performance, and security tests.
-- `npm run typecheck` and `npm test` pass on the current worktree (verified). The current suite passes 63 tests across 17 files, and a fresh post-change production build remains to be recorded.
+- `npm run typecheck`, `npm test`, and `npm run build` pass on the current worktree (verified). The current suite passes 67 tests across 18 files.
 - Toolchain present: Node v24.14.0, TypeScript 7.x, Vite 8.x, `@crxjs/vite-plugin`, `fflate`, Vitest 4.x, and happy-dom. CI now exists at `.github/workflows/ci.yml`.
 - Fixture directory skeleton and a sanitized capture procedure exist under `fixtures/`.
-- Worktree is dirty with the post-`f51ceed` fixture/security/performance changes and progress-document updates. The user explicitly requested implementation, but no new commit has been created yet for this pass.
+- Worktree is dirty with post-`f7ec24b` verifier/security/progress-document updates; these changes are pending the next implementation commit.
 - Exported-project smoke test: `npm run dev` does serve the app on Vite's default local port, but the inherited `logLevel: 'error'` hides the `Local:` banner and missing `VITE_BASE44_APP_BASE_URL` leaves SDK requests without a backend. The current exporter now generates a root `.env.example` with the non-secret app ID and any safe public Base44 origin it can discover, and setup instructions print `http://localhost:5173/` plus the `-- --logLevel info` override.
 - This exported-app backend configuration is intentionally deferred while core exporter validation and release-gate work are completed; it is not part of the current active implementation scope.
+- The archive verifier reports the latest downloaded Base44 ZIP as structurally valid with `109` successful and `11` failed records. Its source-directory comparison exposed the expected stale-export prefix/content mismatches, so that archive must not be used as evidence against the current adapter.
 
 ---
 
@@ -111,6 +112,7 @@ Severity: **S1** = launch blocker (silent data loss or false success). **S2** = 
 - Test infrastructure is implemented with Vitest 4, happy-dom, fixture directories, a capture procedure, and CI. The current suite passes 63 tests across 17 files.
 - The six fixture categories now contain sanitized synthetic known-truth snapshots and golden exporter tests. Real authored-project captures remain a separate pending gate.
 - Static security coverage now verifies message sender/context validation, permission boundaries, secret-file policy, popup escaping, and no route mutation. Performance smoke tests cover the PRD's 50-file and 200-file targets; real browser/network evidence remains pending.
+- `scripts/verify-export.mjs` and `npm run verify:archive` now provide reusable post-export manifest/hash/source-directory verification. Native extractor compatibility and a real authored-project comparison remain pending.
 - Space 3 live validation is split by bundle state: an earlier rebuilt bundle with the temporary route fallback discovered 110 paths and read all 110 with zero file failures; the current DOM-only editor change is validated against the live page's exact nested buttons but still needs a real browser-action popup invocation after reload. A completed downloaded ZIP and official/known-truth byte comparison remain open.
 
 ## 4.2 Space 3 Live Structure Findings
