@@ -16,7 +16,7 @@ Use this routing table to locate the relevant files for your task. Read only the
 | Task Type | Primary Context / References | Primary Implementation Targets |
 |---|---|---|
 | **Product Spec & Requirements** | `PRD.md` | `PRD.md` (read-only reference unless explicitly requested) |
-| **Base44 Extraction Spike** | `PRD.md` (Sections 12, 20)<br>`_harness/memory/project.md` | `src/adapters/base44/`<br>`src/content/` |
+| **Base44 Extraction Spike** | `PRD.md` (Sections 12, 20)<br>`_harness/memory/project.md` | `src/adapters/base44/` |
 | **Platform Adapter Implementation** | `_harness/catalog.md`<br>`PRD.md` (Section 13) | `src/adapters/types.ts`<br>`src/adapters/base44/` |
 | **Path Traversal & Safety** | `PRD.md` (Section 16) | `src/engine/path-safety.ts`<br>`tests/unit/path-safety.test.ts` |
 | **ZIP Archive Generation** | `PRD.md` (Section 10, FR-007)<br>`_harness/memory/project.md` | `src/engine/zip.ts` |

@@ -6,12 +6,15 @@
 
 export interface ExtractedFileContentResult {
   path: string;
-  content: string | null;
+  content: string | Uint8Array | null;
   method: string;
   error?: string;
 }
 
-export function extractFileContent(filePath: string): ExtractedFileContentResult {
+export async function extractFileContent(
+  filePath: string,
+  fileType: 'text' | 'binary' = 'text',
+): Promise<ExtractedFileContentResult> {
   if (!filePath || typeof filePath !== 'string') {
     return {
       path: filePath || '',
@@ -27,7 +30,69 @@ export function extractFileContent(filePath: string): ExtractedFileContentResult
     while (s.startsWith('/')) {
       s = s.slice(1);
     }
+    s = s.replace(/^user-app\/[^/]+\/editors\/[^/]+\//, '');
     return s;
+  }
+
+  function decodeDataUrl(value: string): Uint8Array | null {
+    if (!value.startsWith('data:') || !value.includes(',')) {
+      return null;
+    }
+
+    const [header, encoded] = value.split(',', 2);
+    if (!header.toLowerCase().includes(';base64')) {
+      return null;
+    }
+
+    try {
+      const decoded = atob(encoded);
+      const bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i += 1) {
+        bytes[i] = decoded.charCodeAt(i);
+      }
+      return bytes;
+    } catch {
+      return null;
+    }
+  }
+
+  function toFileData(value: unknown): string | Uint8Array | null {
+    if (typeof value === 'string') {
+      if (fileType === 'text') {
+        return value;
+      }
+      return decodeDataUrl(value);
+    }
+
+    if (value instanceof Uint8Array) {
+      return new Uint8Array(value);
+    }
+
+    if (value instanceof ArrayBuffer) {
+      return new Uint8Array(value);
+    }
+
+    if (Array.isArray(value) && value.every((item) => Number.isInteger(item) && item >= 0 && item <= 255)) {
+      return Uint8Array.from(value);
+    }
+
+    if (value && typeof value === 'object') {
+      const obj = value as Record<string, unknown>;
+      if (typeof obj.base64 === 'string') {
+        return decodeDataUrl(`data:application/octet-stream;base64,${obj.base64}`);
+      }
+      if (obj.bytes !== undefined) {
+        return toFileData(obj.bytes);
+      }
+      if (obj.data !== undefined) {
+        return toFileData(obj.data);
+      }
+      if (obj.content !== undefined) {
+        return toFileData(obj.content);
+      }
+    }
+
+    return null;
   }
 
   const targetPath = normalize(filePath);
@@ -61,26 +126,44 @@ export function extractFileContent(filePath: string): ExtractedFileContentResult
       for (const model of models) {
         const modelPath = normalize(model.uri?.path || model.uri?.toString() || '');
         if (modelPath === targetPath && typeof model.getValue === 'function') {
+          const data = toFileData(model.getValue());
+          if (data === null) {
+            continue;
+          }
           return {
             path: filePath,
-            content: model.getValue(),
+            content: data,
             method: 'monaco-model-exact',
           };
         }
       }
 
       // Second pass: model path ends with target path or vice versa
-      for (const model of models) {
+      const suffixMatches = models.filter((model) => {
         const modelPath = normalize(model.uri?.path || model.uri?.toString() || '');
-        if (
+        return (
           (modelPath.endsWith('/' + targetPath) ||
             targetPath.endsWith('/' + modelPath) ||
             modelPath === targetName) &&
           typeof model.getValue === 'function'
-        ) {
+        );
+      });
+
+      if (suffixMatches.length > 1) {
+        return {
+          path: filePath,
+          content: null,
+          method: 'ambiguous-monaco-model',
+          error: `Multiple Monaco models match file "${filePath}".`,
+        };
+      }
+
+      for (const model of suffixMatches) {
+        const data = toFileData(model.getValue?.());
+        if (data !== null) {
           return {
             path: filePath,
-            content: model.getValue(),
+            content: data,
             method: 'monaco-model-suffix',
           };
         }
@@ -95,20 +178,43 @@ export function extractFileContent(filePath: string): ExtractedFileContentResult
     const b44 = (win['__BASE44__'] || win['base44']) as Record<string, unknown> | undefined;
     if (b44 && typeof b44 === 'object') {
       const candidateLists = [b44.files, (b44.project as Record<string, unknown>)?.files];
-      for (const list of candidateLists) {
+      const getItems = (list: unknown): unknown[] => {
         if (Array.isArray(list)) {
-          for (const item of list) {
-            if (item && typeof item === 'object') {
-              const obj = item as Record<string, unknown>;
+          return list;
+        }
+        if (!list || typeof list !== 'object') {
+          return [];
+        }
+
+        const obj = list as Record<string, unknown>;
+        if (typeof obj.path === 'string' || typeof obj.filePath === 'string') {
+          return [obj];
+        }
+
+        return Object.entries(obj).map(([path, item]) => {
+          if (item && typeof item === 'object') {
+            return { ...(item as Record<string, unknown>), path };
+          }
+          return { path, content: item };
+        });
+      };
+
+      for (const list of candidateLists) {
+        for (const item of getItems(list)) {
+          if (item && typeof item === 'object') {
+            const obj = item as Record<string, unknown>;
               const p = normalize(String(obj.path || obj.filePath || obj.filename || ''));
-              if ((p === targetPath || p.endsWith('/' + targetPath)) && typeof obj.content === 'string') {
+              if (p === targetPath || p.endsWith('/' + targetPath)) {
+                const data = toFileData(obj.content ?? obj.data ?? obj.bytes);
+                if (data === null) {
+                  continue;
+                }
                 return {
                   path: filePath,
-                  content: obj.content,
+                  content: data,
                   method: 'global-state-content',
                 };
               }
-            }
           }
         }
       }
@@ -125,7 +231,14 @@ export function extractFileContent(filePath: string): ExtractedFileContentResult
         // If there's an active tab with matching name
         const activeTab = document.querySelector('[data-active="true"], .tab-active, [aria-selected="true"]');
         const tabText = activeTab?.textContent?.trim() || '';
-        if (tabText.includes(targetName)) {
+        const activePath =
+          activeTab?.getAttribute('data-path') ||
+          activeTab?.getAttribute('data-filepath') ||
+          tabText;
+        const activePathMatches =
+          normalize(activePath) === targetPath ||
+          (!targetPath.includes('/') && tabText === targetName);
+        if (fileType === 'text' && activePathMatches) {
           return {
             path: filePath,
             content: cm6.textContent,
@@ -135,6 +248,126 @@ export function extractFileContent(filePath: string): ExtractedFileContentResult
       }
     } catch {
       // Ignore
+    }
+  }
+
+  // 4. Best-effort click-through for files not yet hydrated into the editor.
+  if (typeof document !== 'undefined') {
+    try {
+      const candidates = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[data-path], [data-filepath], [data-filename], [data-file], [role="treeitem"], .tree-item, .file-tree-node',
+        ),
+      );
+      const pathMatch = candidates.find((element) => {
+        const candidatePath =
+          element.getAttribute('data-path') ||
+          element.getAttribute('data-filepath') ||
+          element.getAttribute('data-filename') ||
+          element.getAttribute('data-file');
+        return candidatePath !== null && normalize(candidatePath) === targetPath;
+      });
+
+      const treeItems = candidates.filter((element) => element.getAttribute('role') === 'treeitem');
+      const pathByLevel: string[] = [];
+      const treePathMatch = treeItems.find((element) => {
+        const text = element.textContent?.trim().replace(/\s+/g, ' ') || '';
+        const levelValue = Number(element.getAttribute('aria-level'));
+        const level = Number.isInteger(levelValue) && levelValue > 0 ? levelValue : 1;
+        const isDirectory = element.getAttribute('aria-expanded') !== null;
+        if (isDirectory) {
+          pathByLevel[level - 1] = text;
+          pathByLevel.length = level;
+          return false;
+        }
+        const treePath = normalize([...pathByLevel.slice(0, Math.max(0, level - 1)), text].join('/'));
+        return treePath === targetPath;
+      });
+
+      const textMatches = candidates.filter((element) => {
+        const text = element.textContent?.trim() || '';
+        return text === targetName || text === targetPath;
+      });
+      if (!pathMatch && !treePathMatch && textMatches.length > 1) {
+        return {
+          path: filePath,
+          content: null,
+          method: 'ambiguous-dom-file',
+          error: `Multiple DOM file items match file "${filePath}".`,
+        };
+      }
+      const textFallback = !targetPath.includes('/') && textMatches.length === 1
+        ? textMatches[0]
+        : undefined;
+      const fileElement = pathMatch || treePathMatch || textFallback;
+
+      if (fileElement && fileElement.getAttribute('aria-expanded') === null) {
+        if (fileType === 'binary') {
+          const rawAssetUrl =
+            fileElement.getAttribute('data-url') ||
+            fileElement.getAttribute('data-src') ||
+            fileElement.getAttribute('href') ||
+            fileElement.getAttribute('src');
+          if (rawAssetUrl) {
+            const assetUrl = new URL(rawAssetUrl, window.location.href);
+            if (assetUrl.origin === window.location.origin) {
+              const response = await fetch(assetUrl.href, { credentials: 'include' });
+              if (response.ok) {
+                return {
+                  path: filePath,
+                  content: new Uint8Array(await response.arrayBuffer()),
+                  method: 'dom-asset-fetch',
+                };
+              }
+            }
+          }
+        }
+
+        fileElement.click();
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 75));
+
+        const postClickMonaco = win['monaco'] as {
+          editor?: {
+            getModels?: () => Array<{
+              uri?: { toString: () => string; path?: string };
+              getValue?: () => string;
+            }>;
+          };
+        } | undefined;
+
+        const postClickModels = postClickMonaco?.editor?.getModels?.() || [];
+        const matchingModels = postClickModels.filter((model) => {
+          const modelPath = normalize(model.uri?.path || model.uri?.toString() || '');
+          return (
+            (modelPath === targetPath ||
+              modelPath.endsWith('/' + targetPath) ||
+              targetPath.endsWith('/' + modelPath)) &&
+            typeof model.getValue === 'function'
+          );
+        });
+
+        if (matchingModels.length === 1) {
+          const data = toFileData(matchingModels[0].getValue?.());
+          if (data !== null) {
+            return {
+              path: filePath,
+              content: data,
+              method: 'dom-click-monaco',
+            };
+          }
+        }
+
+        const postClickContent = document.querySelector('.cm-content')?.textContent;
+        if (fileType === 'text' && postClickContent !== undefined && postClickContent !== null) {
+          return {
+            path: filePath,
+            content: postClickContent,
+            method: 'dom-click-codemirror',
+          };
+        }
+      }
+    } catch {
+      // Ignore DOM hydration failures and report the file as unavailable.
     }
   }
 

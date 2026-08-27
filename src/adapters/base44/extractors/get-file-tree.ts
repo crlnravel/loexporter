@@ -15,11 +15,13 @@ export interface ExtractedTreeNode {
 export interface ExtractedFileTreeResult {
   method: string;
   files: ExtractedTreeNode[];
+  duplicatePaths?: string[];
   error?: string;
 }
 
 export function extractFileTree(): ExtractedFileTreeResult {
   const filesMap = new Map<string, ExtractedTreeNode>();
+  const duplicatePaths: string[] = [];
   let usedMethod = 'none';
 
   function normalizePath(rawPath: string): string {
@@ -28,6 +30,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
     while (p.startsWith('/')) {
       p = p.slice(1);
     }
+    p = p.replace(/^user-app\/[^/]+\/editors\/[^/]+\//, '');
     return p;
   }
 
@@ -38,7 +41,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
     if (str.includes('\n') || str.includes('\r') || str.includes('<') || str.includes('>')) {
       return false;
     }
-    const fileExtRegex = /\.(?:tsx?|jsx?|jsonc?|css|scss|sass|less|html?|svg|png|jpe?g|gif|webp|ico|md|mdx|ya?ml|env(?:\.[a-zA-Z0-9_-]+)?|gitignore|npmrc|txt|lock|prisma|graphql|gql)$/i;
+    const fileExtRegex = /\.(?:tsx?|jsx?|jsonc?|css|scss|sass|less|html?|svg|png|jpe?g|gif|webp|ico|md|mdx|ya?ml|env(?:\.[a-zA-Z0-9_-]+)?|gitignore|npmrc|txt|lock|prisma|graphql|gql|woff2?|ttf|otf|eot|pdf|mp3|mp4|wav|ogg|webm|mov|avi|bin)$/i;
     const commonSpecialFiles = /^(?:package\.json|tsconfig\.json|vite\.config\.[a-z]+|tailwind\.config\.[a-z]+|postcss\.config\.[a-z]+|\.env.*|\.gitignore|README\.md)$/i;
     const normalized = normalizePath(str);
     const basename = normalized.split('/').pop() || '';
@@ -59,21 +62,113 @@ export function extractFileTree(): ExtractedFileTreeResult {
     ) {
       return;
     }
-    if (!filesMap.has(normalized)) {
-      const name = normalized.split('/').pop() || normalized;
-      filesMap.set(normalized, {
-        id: normalized,
-        path: normalized,
-        type: 'file',
-        name,
-        size,
-      });
+    if (filesMap.has(normalized)) {
+      duplicatePaths.push(normalized);
+      return;
+    }
+
+    const name = normalized.split('/').pop() || normalized;
+    filesMap.set(normalized, {
+      id: normalized,
+      path: normalized,
+      type: 'file',
+      name,
+      size,
+    });
+  }
+
+  const visitedTreeNodes = new WeakSet<object>();
+
+  function visitTreeNode(value: unknown, parentPath = '', depth = 0): void {
+    if (depth > 32 || value === null || value === undefined) {
+      return;
+    }
+
+    if (typeof value === 'string') {
+      const normalized = normalizePath(value);
+      const path = parentPath && !normalized.includes('/')
+        ? `${parentPath}/${normalized}`
+        : normalized;
+      addFilePath(path);
+      return;
+    }
+
+    if (typeof value !== 'object') {
+      return;
+    }
+
+    if (visitedTreeNodes.has(value)) {
+      return;
+    }
+    visitedTreeNodes.add(value);
+
+    const obj = value as Record<string, unknown>;
+    const rawPath = [obj.path, obj.filePath, obj.filename, obj.name].find(
+      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
+    );
+    const normalizedRawPath = rawPath ? normalizePath(rawPath) : '';
+    const children = Array.isArray(obj.children) ? obj.children : [];
+    const isDirectory =
+      obj.type === 'directory' ||
+      obj.isDir === true ||
+      obj.kind === 'directory' ||
+      (children.length > 0 && !looksLikeFilePath(normalizedRawPath));
+    const nodePath = normalizedRawPath && parentPath && !normalizedRawPath.includes('/')
+      ? `${parentPath}/${normalizedRawPath}`
+      : normalizedRawPath;
+
+    if (!isDirectory && nodePath) {
+      addFilePath(nodePath, typeof obj.size === 'number' ? obj.size : undefined);
+    }
+
+    const childParent = isDirectory ? nodePath || parentPath : parentPath;
+    for (const child of children) {
+      visitTreeNode(child, childParent, depth + 1);
+    }
+  }
+
+  function visitTreeCandidate(candidate: unknown): void {
+    if (Array.isArray(candidate)) {
+      for (const item of candidate) {
+        visitTreeNode(item);
+      }
+      return;
+    }
+
+    if (!candidate || typeof candidate !== 'object') {
+      return;
+    }
+
+    const obj = candidate as Record<string, unknown>;
+    const hasNodeShape =
+      typeof obj.path === 'string' ||
+      typeof obj.filePath === 'string' ||
+      typeof obj.filename === 'string' ||
+      typeof obj.name === 'string' ||
+      Array.isArray(obj.children);
+
+    if (hasNodeShape) {
+      visitTreeNode(candidate);
+      return;
+    }
+
+    // Some stores expose a path-keyed map rather than an array of nodes.
+    for (const [key, item] of Object.entries(obj)) {
+      if (looksLikeFilePath(key)) {
+        if (item && typeof item === 'object') {
+          visitTreeNode({ ...(item as Record<string, unknown>), path: key });
+        } else {
+          visitTreeNode(key);
+        }
+      } else {
+        visitTreeNode(item);
+      }
     }
   }
 
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') {
-      return { method: 'none', files: [] };
+        return { method: 'none', files: [], duplicatePaths };
     }
 
     const win = window as unknown as Record<string, unknown>;
@@ -83,19 +178,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
     if (b44 && typeof b44 === 'object') {
       const candidates = [b44.files, b44.fileTree, b44.tree, (b44.project as Record<string, unknown>)?.files];
       for (const cand of candidates) {
-        if (Array.isArray(cand)) {
-          for (const item of cand) {
-            if (typeof item === 'string') {
-              addFilePath(item);
-            } else if (item && typeof item === 'object') {
-              const obj = item as Record<string, unknown>;
-              const p = obj.path || obj.filePath || obj.filename || obj.name;
-              if (typeof p === 'string') {
-                addFilePath(p, typeof obj.size === 'number' ? obj.size : undefined);
-              }
-            }
-          }
-        }
+        visitTreeCandidate(cand);
       }
       if (filesMap.size > 0) {
         usedMethod = 'global-base44-state';
@@ -229,46 +312,61 @@ export function extractFileTree(): ExtractedFileTreeResult {
       }
     }
 
-    // Strategy 4: DOM Elements with data-path, role=treeitem, etc.
-    if (filesMap.size === 0) {
-      const dataElements = document.querySelectorAll(
-        '[data-path], [data-filepath], [data-filename], [data-file]'
-      );
-      dataElements.forEach((el) => {
-        const p =
-          el.getAttribute('data-path') ||
-          el.getAttribute('data-filepath') ||
-          el.getAttribute('data-filename') ||
-          el.getAttribute('data-file');
-        if (p && looksLikeFilePath(p)) {
-          addFilePath(p);
-        }
-      });
-
-      const treeItems = document.querySelectorAll(
-        '[role="treeitem"], .tree-item, .file-tree-node, [class*="fileTree" i], [class*="file-item" i]'
-      );
-      treeItems.forEach((el) => {
-        const text = el.textContent?.trim();
-        if (text && looksLikeFilePath(text)) {
-          addFilePath(text);
-        }
-      });
-
-      if (filesMap.size > 0) {
-        usedMethod = 'dom-tree';
+    // Strategy 4: DOM Elements with data-path, role=treeitem, etc. This is a
+    // supplement even when Monaco already exposed a few loaded models.
+    const beforeDomSize = filesMap.size;
+    const dataElements = document.querySelectorAll(
+      '[data-path], [data-filepath], [data-filename], [data-file]'
+    );
+    dataElements.forEach((el) => {
+      const p =
+        el.getAttribute('data-path') ||
+        el.getAttribute('data-filepath') ||
+        el.getAttribute('data-filename') ||
+        el.getAttribute('data-file');
+      if (p && looksLikeFilePath(p)) {
+        addFilePath(p);
       }
+    });
+
+    const treeItems = document.querySelectorAll<HTMLElement>(
+      '[role="treeitem"], .tree-item, .file-tree-node, [class*="fileTree" i], [class*="file-item" i]'
+    );
+    const pathByLevel: string[] = [];
+    treeItems.forEach((el) => {
+      const text = el.textContent?.trim().replace(/\s+/g, ' ');
+      if (!text) {
+        return;
+      }
+
+      const levelValue = Number(el.getAttribute('aria-level'));
+      const level = Number.isInteger(levelValue) && levelValue > 0 ? levelValue : 1;
+      const isDirectory = el.getAttribute('aria-expanded') !== null;
+      if (isDirectory) {
+        pathByLevel[level - 1] = text;
+        pathByLevel.length = level;
+        return;
+      }
+
+      const parentPath = pathByLevel.slice(0, Math.max(0, level - 1));
+      addFilePath([...parentPath, text].join('/'));
+    });
+
+    if (filesMap.size > beforeDomSize && usedMethod !== 'global-base44-state' && usedMethod !== 'react-fiber-state') {
+      usedMethod = 'dom-tree';
     }
 
     const files = Array.from(filesMap.values()).sort((a, b) => a.path.localeCompare(b.path));
     return {
       method: usedMethod,
       files,
+      duplicatePaths,
     };
   } catch (err) {
     return {
       method: usedMethod,
       files: Array.from(filesMap.values()),
+      duplicatePaths,
       error: err instanceof Error ? err.message : String(err),
     };
   }

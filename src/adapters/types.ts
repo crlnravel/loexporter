@@ -63,6 +63,8 @@ export interface ExportedFileRecord {
 export interface NormalizedProject {
   metadata: ProjectMetadata;
   files: Map<string, FileContent>;
+  /** All successful reads, including repeated discovery records. */
+  fileContents?: FileContent[];
   results: ExportedFileRecord[];
 }
 

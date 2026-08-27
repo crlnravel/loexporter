@@ -11,14 +11,7 @@ const manifest = {
     service_worker: "src/background.ts",
     type: "module",
   },
-  options_page: "src/options/index.html",
   permissions: ["activeTab", "scripting", "downloads"],
-  content_scripts: [
-    {
-      matches: ["*://app.base44.com/*"],
-      js: ["src/content/index.ts"],
-    },
-  ],
 };
 
 export default manifest;

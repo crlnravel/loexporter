@@ -2,17 +2,17 @@
 
 > **Open-source Chrome Extension for exporting browser-based application builders into clean, structured local projects.**
 
-LoExporter enables developers and builders using web-based IDEs and AI app builders (starting with **Base44**) to export their complete accessible project source into an organized ZIP archive with a single click—preserving exact directory structures and raw file fidelity.
+LoExporter enables developers and builders using web-based IDEs and AI app builders (starting with **Base44**) to export accessible project source into an organized ZIP archive with a single click. Base44 extraction is still undergoing live-project validation.
 
 ---
 
 ## 🌟 Key Features
 
-- **🔒 100% Local & Private:** All discovery, reading, and ZIP compilation happen directly in your browser. Zero source code or telemetry is ever uploaded to external servers.
-- **📁 Directory Structure Preservation:** Reconstructs full nested hierarchies (`src/`, `base44/entities/`, `functions/`, config files) without flattening or modifying paths.
-- **✨ Raw Source Fidelity:** Preserves exact original code, formatting, and configuration files without unwanted conversions, transpilation, or stripping.
+- **🔒 Local Browser Processing:** The current source contains no upload or telemetry path; privacy and policy review remains a release gate.
+- **📁 Directory Structure Preservation:** Reconstructs nested hierarchies (`src/`, `base44/entities/`, `functions/`, config files) when the active Base44 page exposes them.
+- **✨ Source Fidelity:** Preserves text and configuration bytes without conversions; live fidelity and static-asset coverage remain under validation.
 - **📜 Transparent Export Manifest:** Generates a complete `.loexporter/export-manifest.json` reporting successful, skipped, or failed files.
-- **🛠️ Instant Local Setup Helpers:** Generates optional setup scripts (`setup.sh`, `setup.ps1`) and documentation to quickly run `npm install` and `npm run dev` locally.
+- **🛠️ Local Setup Helpers:** Generates setup scripts (`setup.sh`, `setup.ps1`) and documentation using the detected package manager and `dev` script when available.
 - **🔌 Modular Adapter Architecture:** Cleanly decoupled platform adapters (`Base44Adapter`) feeding into a platform-agnostic export engine, ready for future platforms (Lovable, Replit, Bolt).
 
 ---
@@ -53,7 +53,7 @@ LoExporter enables developers and builders using web-based IDEs and AI app build
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18+)
+- [Node.js](https://nodejs.org/) (v24+ for development and tests)
 - [npm](https://www.npmjs.com/)
 
 ### Installation & Development
@@ -82,6 +82,9 @@ npm run dev
 ```bash
 # Run TypeScript checks and compile the production extension
 npm run build
+
+# Run the automated regression suite
+npm test
 ```
 
 ---
@@ -92,6 +95,8 @@ npm run build
 2. **Minimal Permissions:** Requests only `activeTab`, `scripting`, and `downloads`. No broad host access (`<all_urls>`).
 3. **No Auth Bypass:** Never attempts to bypass server-side subscription gates or retrieve inaccessible backend secrets.
 4. **Local ZIP Assembly:** Archives are built in browser memory and triggered directly via Chrome downloads API.
+
+The extension does not bypass authentication or subscription controls, execute remote code, or declare broad host permissions. Base44 terms and Chrome Web Store policy must be reviewed before public distribution.
 
 ---
 

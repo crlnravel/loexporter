@@ -695,6 +695,12 @@ LoExporter MAY place variable names in setup documentation.
 
 LoExporter MUST NOT attempt to retrieve secret values from Base44's private secret storage.
 
+Secret-bearing `.env` files are treated as intentionally unavailable source
+artifacts in V1. LoExporter skips `.env`, `.env.local`, and other non-example
+`.env.*` files, records the skip reason in the export manifest, and preserves
+only safe example/sample/template files. Variable names detected from other
+exported source remain eligible for setup documentation.
+
 ---
 
 # 12. Extraction Strategy
@@ -897,6 +903,12 @@ LoExporter MUST detect duplicate canonical paths.
 Duplicate paths MUST NOT silently overwrite each other.
 
 A duplicate path SHOULD be treated as an export integrity error and surfaced to the user.
+
+When the same canonical path is discovered more than once, LoExporter MUST
+compare the content bytes before deciding the outcome. Identical bytes MUST be
+deduplicated to one ZIP entry. Conflicting bytes, including case-insensitive or
+Unicode-normalization collisions on common extraction targets, MUST fail all
+colliding records and MUST NOT place either ambiguous entry in the ZIP.
 
 ---
 
@@ -1294,7 +1306,7 @@ Correctness has higher priority than speed.
 
 # 24. UX Requirements
 
-The extension MUST communicate five states clearly:
+The extension MUST communicate eight states clearly:
 
 ```ts
 type ExportUIState =
@@ -1302,12 +1314,17 @@ type ExportUIState =
   | "ready"
   | "scanning"
   | "exporting"
+  | "cancelled"
   | "completed"
   | "completed-with-warnings"
   | "failed";
 ```
 
 A user should never need to inspect DevTools to understand whether an export succeeded.
+
+The `cancelled` state means that the user requested cancellation and that no
+successful export outcome was recorded. The extension MUST NOT render it as a
+completed or failed export.
 
 Errors SHOULD use human-readable explanations.
 

@@ -86,8 +86,10 @@ export interface StartExportRequest {
 
 export interface StartExportResponse {
   success: boolean;
+  cancelled?: boolean;
   downloadId?: number;
   filename?: string;
+  helperDirectory?: string;
   summary?: {
     discovered: number;
     succeeded: number;
@@ -109,6 +111,23 @@ export interface CancelExportRequest {
 export interface CancelExportResponse {
   success: boolean;
   cancelled: boolean;
+}
+
+export interface GetExportStateRequest {
+  type: 'GET_EXPORT_STATE';
+}
+
+export interface GetExportStateResponse {
+  success: boolean;
+  state?: {
+    jobId: string;
+    tabId: number;
+    status: 'exporting' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
+    progress?: ExportProgressMessage['payload'];
+    result?: StartExportResponse;
+    updatedAt: number;
+  };
+  error?: string;
 }
 
 export interface ExportProgressMessage {
@@ -146,6 +165,7 @@ export type ExtensionMessage =
   | ReadFileRequest
   | StartExportRequest
   | CancelExportRequest
+  | GetExportStateRequest
   | ExportProgressMessage
   | PingRequest;
 
@@ -156,6 +176,7 @@ export type ExtensionResponse =
   | ReadFileResponse
   | StartExportResponse
   | CancelExportResponse
+  | GetExportStateResponse
   | PingResponse;
 
 // ==========================================
@@ -177,6 +198,7 @@ export function isExtensionMessage(msg: unknown): msg is ExtensionMessage {
     msg.type === 'READ_FILE' ||
     msg.type === 'START_EXPORT' ||
     msg.type === 'CANCEL_EXPORT' ||
+    msg.type === 'GET_EXPORT_STATE' ||
     msg.type === 'EXPORT_PROGRESS' ||
     msg.type === 'PING'
   );
@@ -209,6 +231,10 @@ export function isStartExportRequest(msg: unknown): msg is StartExportRequest {
 
 export function isCancelExportRequest(msg: unknown): msg is CancelExportRequest {
   return isObject(msg) && msg.type === 'CANCEL_EXPORT';
+}
+
+export function isGetExportStateRequest(msg: unknown): msg is GetExportStateRequest {
+  return isObject(msg) && msg.type === 'GET_EXPORT_STATE';
 }
 
 export function isExportProgressMessage(msg: unknown): msg is ExportProgressMessage {

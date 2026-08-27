@@ -5,11 +5,86 @@
  */
 
 import type { ExportManifest } from './manifest-generator';
+import type { FileContent } from '../adapters/types';
 
 export interface SetupFiles {
   readme: string;    // .loexporter/README.md content
   setupSh: string;   // .loexporter/setup.sh content  
   setupPs1: string;  // .loexporter/setup.ps1 content
+}
+
+export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+
+export interface PackageSetupInfo {
+  hasPackageJson: boolean;
+  packageJsonValid: boolean;
+  packageManager: PackageManager;
+  installCommand: string;
+  devCommand?: string;
+  base44Dependencies: string[];
+}
+
+function packageManagerFromName(value: unknown): PackageManager | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const manager = value.split('@', 1)[0];
+  return manager === 'npm' || manager === 'pnpm' || manager === 'yarn' || manager === 'bun'
+    ? manager
+    : undefined;
+}
+
+/** Detects setup commands and Base44 packages from exported package metadata. */
+export function detectPackageSetup(files: Map<string, FileContent>): PackageSetupInfo {
+  const packageFile = files.get('package.json');
+  const packageManagerFromLockfile = files.has('pnpm-lock.yaml')
+    ? 'pnpm'
+    : files.has('yarn.lock')
+      ? 'yarn'
+      : files.has('bun.lockb') || files.has('bun.lock')
+        ? 'bun'
+        : 'npm';
+
+  let packageManager: PackageManager = packageManagerFromLockfile;
+  let packageJsonValid = false;
+  let devCommand: string | undefined;
+  const base44Dependencies = new Set<string>();
+
+  if (packageFile && typeof packageFile.data === 'string') {
+    try {
+      const packageJson = JSON.parse(packageFile.data) as Record<string, unknown>;
+      packageJsonValid = true;
+      packageManager = packageManagerFromName(packageJson.packageManager) || packageManager;
+
+      const scripts = packageJson.scripts as Record<string, unknown> | undefined;
+      if (scripts && typeof scripts.dev === 'string') {
+        devCommand = `${packageManager} run dev`;
+      }
+
+      for (const section of ['dependencies', 'devDependencies', 'peerDependencies']) {
+        const dependencies = packageJson[section] as Record<string, unknown> | undefined;
+        if (!dependencies || typeof dependencies !== 'object') {
+          continue;
+        }
+        for (const dependency of Object.keys(dependencies)) {
+          if (dependency.startsWith('@base44/')) {
+            base44Dependencies.add(dependency);
+          }
+        }
+      }
+    } catch {
+      // The caller surfaces invalid package JSON through validation.
+    }
+  }
+
+  return {
+    hasPackageJson: packageFile !== undefined,
+    packageJsonValid,
+    packageManager,
+    installCommand: `${packageManager} install`,
+    devCommand,
+    base44Dependencies: Array.from(base44Dependencies).sort(),
+  };
 }
 
 /**
@@ -26,7 +101,19 @@ function formatBytes(bytes: number): string {
 /**
  * Generates setup helper files based on the export manifest and detected environment variables.
  */
-export function generateSetupFiles(manifest: ExportManifest, envVars: string[]): SetupFiles {
+export function generateSetupFiles(
+  manifest: ExportManifest,
+  envVars: string[],
+  helperDir = '.loexporter',
+  packageInfo: PackageSetupInfo = {
+    hasPackageJson: true,
+    packageJsonValid: true,
+    packageManager: 'npm',
+    installCommand: 'npm install',
+    devCommand: 'npm run dev',
+    base44Dependencies: [],
+  },
+): SetupFiles {
   const { project, extraction, summary, files } = manifest;
 
   const successfulFiles = files.filter((f) => f.status === 'success');
@@ -46,6 +133,17 @@ export function generateSetupFiles(manifest: ExportManifest, envVars: string[]):
   const envVarPsComments = uniqueEnvVars.length > 0
     ? uniqueEnvVars.map((v) => `    Write-Host "  - ${v}" -ForegroundColor Yellow`).join('\n')
     : '    Write-Host "  None detected." -ForegroundColor Gray';
+  const base44DependenciesText = packageInfo.base44Dependencies.length > 0
+    ? packageInfo.base44Dependencies.map((dependency) => `- \`${dependency}\``).join('\n')
+    : '_No @base44 packages detected in package.json._';
+  const installCommand = packageInfo.hasPackageJson ? packageInfo.installCommand : undefined;
+  const devCommand = packageInfo.devCommand || 'No `dev` script detected in package.json.';
+  const installInstructions = installCommand
+    ? `2. Install dependencies with \`${installCommand}\`:\n   \`\`\`bash\n   ${installCommand}\n   \`\`\``
+    : '2. No package.json was exported; initialize dependencies manually if needed.';
+  const devInstructions = packageInfo.devCommand
+    ? `4. Start the local development server with \`${devCommand}\`:\n   \`\`\`bash\n   ${devCommand}\n   \`\`\``
+    : '4. No `dev` script was detected; inspect package.json for the project start command.';
 
   // Build README.md content
   const readme = `# Export Report: ${project.projectName || 'Project'}
@@ -95,10 +193,10 @@ ${
 }
 ### Generated by LoExporter
 
-- \`.loexporter/export-manifest.json\` — Machine-readable export metadata and file integrity checksums
-- \`.loexporter/README.md\` — Export report, detected environment variables, and local setup guide
-- \`.loexporter/setup.sh\` — Automated setup script for macOS and Linux
-- \`.loexporter/setup.ps1\` — Automated setup script for Windows PowerShell
+- \`${helperDir}/export-manifest.json\` — Machine-readable export metadata and file integrity checksums
+- \`${helperDir}/README.md\` — Export report, detected environment variables, and local setup guide
+- \`${helperDir}/setup.sh\` — Automated setup script for macOS and Linux
+- \`${helperDir}/setup.ps1\` — Automated setup script for Windows PowerShell
 
 ---
 
@@ -118,39 +216,37 @@ ${
 
 This project was exported from ${manifest.platform}. If the project uses platform-specific backend APIs or SDKs, those calls may require mock implementations or valid API keys to function outside the hosted environment.
 
+### Detected Base44 Packages
+
+${base44DependenciesText}
+
 ---
 
 ## Local Setup Instructions
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (version 18 or higher recommended)
-- [npm](https://www.npmjs.com/) (bundled with Node.js)
+- **${packageInfo.packageManager}** (${packageInfo.packageManager === 'npm' ? 'bundled with Node.js' : 'required by the exported lockfile'})
 
 ### Automated Setup
 
 **macOS / Linux:**
 \`\`\`bash
-chmod +x .loexporter/setup.sh
-./.loexporter/setup.sh
+chmod +x ${helperDir}/setup.sh
+./${helperDir}/setup.sh
 \`\`\`
 
 **Windows (PowerShell):**
 \`\`\`powershell
-powershell -ExecutionPolicy Bypass -File .loexporter/setup.ps1
+powershell -ExecutionPolicy Bypass -File ${helperDir}/setup.ps1
 \`\`\`
 
 ### Manual Setup
 
 1. Open a terminal in the extracted project root directory.
-2. Install dependencies:
-   \`\`\`bash
-   npm install
-   \`\`\`
+${installInstructions}
 3. (Optional) Create \`.env.local\` if your project requires environment variables.
-4. Start the local development server:
-   \`\`\`bash
-   npm run dev
-   \`\`\`
+${devInstructions}
 
 ---
 
@@ -186,19 +282,25 @@ fi
 NODE_VERSION=$(node -v)
 echo "Found Node.js: \${NODE_VERSION}"
 
-# 2. Check npm
-if ! command -v npm >/dev/null 2>&1; then
-  echo "Error: npm is not installed or not in PATH."
-  echo "Please install npm from https://nodejs.org/"
-  exit 1
+# 2. Check package manager when package metadata is present
+if [ -f "package.json" ]; then
+  if ! command -v ${packageInfo.packageManager} >/dev/null 2>&1; then
+    echo "Error: ${packageInfo.packageManager} is not installed or not in PATH."
+    echo "Please install ${packageInfo.packageManager} before continuing."
+    exit 1
+  fi
+  PACKAGE_MANAGER_VERSION=$(${packageInfo.packageManager} --version)
+  echo "Found ${packageInfo.packageManager}: \${PACKAGE_MANAGER_VERSION}"
 fi
-NPM_VERSION=$(npm -v)
-echo "Found npm: \${NPM_VERSION}"
 
 # 3. Install dependencies without modifying package.json or vite config
 echo ""
-echo "Installing project dependencies..."
-npm install
+if [ -f "package.json" ]; then
+  echo "Installing project dependencies with ${packageInfo.installCommand}..."
+  ${packageInfo.installCommand}
+else
+  echo "No package.json found; dependency installation was skipped."
+fi
 
 # 4. Report Environment Variables (Will NOT overwrite existing .env or .env.local)
 echo ""
@@ -221,7 +323,7 @@ echo "========================================"
 echo " Setup Completed Successfully!"
 echo "========================================"
 echo "To start the local development server, run:"
-echo "  npm run dev"
+echo "  ${packageInfo.devCommand || '# No dev script detected'}"
 echo "========================================"
 `;
 
@@ -249,18 +351,24 @@ if (-not (Get-Command "node" -ErrorAction SilentlyContinue)) {
 $NodeVersion = node -v
 Write-Host "Found Node.js: $NodeVersion" -ForegroundColor Green
 
-# 2. Check npm
-if (-not (Get-Command "npm" -ErrorAction SilentlyContinue)) {
-    Write-Error "npm is not installed or not in PATH. Please install npm from https://nodejs.org/"
-    exit 1
+# 2. Check package manager when package metadata is present
+if (Test-Path "package.json") {
+    if (-not (Get-Command "${packageInfo.packageManager}" -ErrorAction SilentlyContinue)) {
+        Write-Error "${packageInfo.packageManager} is not installed or not in PATH. Please install it before continuing."
+        exit 1
+    }
+    $PackageManagerVersion = & ${packageInfo.packageManager} --version
+    Write-Host "Found ${packageInfo.packageManager}: $PackageManagerVersion" -ForegroundColor Green
 }
-$NpmVersion = npm -v
-Write-Host "Found npm: $NpmVersion" -ForegroundColor Green
 
 # 3. Install dependencies
 Write-Host ""
-Write-Host "Installing project dependencies..." -ForegroundColor Yellow
-npm install
+if (Test-Path "package.json") {
+    Write-Host "Installing project dependencies with ${packageInfo.installCommand || 'the detected package manager'}..." -ForegroundColor Yellow
+    ${packageInfo.installCommand || '# Inspect package.json for the install command.'}
+} else {
+    Write-Host "No package.json found; dependency installation was skipped." -ForegroundColor Yellow
+}
 
 # 4. Report Environment Variables (Will NOT overwrite existing .env or .env.local)
 Write-Host ""
@@ -283,7 +391,7 @@ Write-Host "========================================" -ForegroundColor Green
 Write-Host " Setup Completed Successfully!" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Green
 Write-Host "To start the local development server, run:" -ForegroundColor White
-Write-Host "  npm run dev" -ForegroundColor Cyan
+Write-Host "  ${packageInfo.devCommand || '# No dev script detected'}" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Green
 `;
 

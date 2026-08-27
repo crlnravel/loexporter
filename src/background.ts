@@ -6,22 +6,70 @@ import type {
   NormalizedProject,
   ProjectMetadata,
 } from './adapters/types';
-import { runExportPipeline } from './engine';
+import { ExportCancelledError, runExportPipeline } from './engine';
+import {
+  MAX_DATA_URL_ARCHIVE_BYTES,
+  waitForDownloadCompletion,
+} from './background/download';
+import {
+  loadExportState,
+  saveExportState,
+  type PersistedExportState,
+  type PersistedExportStatus,
+} from './background/export-state';
+import { isSecretEnvironmentFile } from './background/export-policy';
 import {
   isCancelExportRequest,
   isDetectPlatformRequest,
   isDiscoverFilesRequest,
   isExtensionMessage,
   isGetMetadataRequest,
+  isGetExportStateRequest,
   isPingRequest,
   isReadFileRequest,
   isStartExportRequest,
   type ExportProgressMessage,
   type ExtensionResponse,
+  type StartExportResponse,
 } from './shared/messages';
 
 const base44Adapter = new Base44Adapter();
-let isExportCancelled = false;
+
+interface ActiveExport {
+  tabId: number;
+  cancelled: boolean;
+}
+
+let activeExport: ActiveExport | null = null;
+let persistedExportState: PersistedExportState | null = null;
+
+function createExportJobId(): string {
+  return typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `export-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function updatePersistedExportState(
+  patch: Partial<Omit<PersistedExportState, 'jobId' | 'tabId'>>,
+): void {
+  if (!persistedExportState) {
+    return;
+  }
+
+  persistedExportState = {
+    ...persistedExportState,
+    ...patch,
+    updatedAt: Date.now(),
+  };
+  void saveExportState(persistedExportState);
+}
+
+function finishPersistedExport(
+  status: PersistedExportStatus,
+  result?: StartExportResponse,
+): void {
+  updatePersistedExportState({ status, result });
+}
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') {
@@ -46,6 +94,7 @@ function uint8ArrayToBase64(bytes: Uint8Array): string {
  * Broadcasts an export progress event to any open popup listeners.
  */
 function broadcastProgress(payload: ExportProgressMessage['payload']): void {
+  updatePersistedExportState({ progress: payload });
   chrome.runtime.sendMessage({
     type: 'EXPORT_PROGRESS',
     payload,
@@ -99,11 +148,43 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
     return true;
   }
 
+  if (isGetExportStateRequest(message)) {
+    void (async () => {
+      let state = persistedExportState || await loadExportState();
+      if (state && state.status === 'exporting' && !activeExport) {
+        state = {
+          ...state,
+          status: 'interrupted',
+          result: {
+            success: false,
+            cancelled: false,
+            error: 'The previous export stopped when the extension worker ended. Retry the export.',
+          },
+          updatedAt: Date.now(),
+        };
+        persistedExportState = state;
+        void saveExportState(state);
+      }
+
+      sendResponse({
+        success: true,
+        state: state || undefined,
+      });
+    })();
+    return true;
+  }
+
   if (isCancelExportRequest(message)) {
-    isExportCancelled = true;
+    const requestedTabId = message.payload?.tabId;
+    const canCancel =
+      activeExport !== null &&
+      (requestedTabId === undefined || requestedTabId === activeExport.tabId);
+    if (canCancel && activeExport) {
+      activeExport.cancelled = true;
+    }
     sendResponse({
       success: true,
-      cancelled: true,
+      cancelled: canCancel,
     });
     return true;
   }
@@ -244,8 +325,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
 
   if (isStartExportRequest(message)) {
     void (async () => {
-      isExportCancelled = false;
       const startedAt = new Date().toISOString();
+      let exportJob: ActiveExport | null = null;
 
       try {
         const context =
@@ -259,14 +340,49 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
           return;
         }
 
+        if (activeExport) {
+          sendResponse({
+            success: false,
+            error: 'Another export is already in progress. Wait for it to finish before starting a new export.',
+          });
+          return;
+        }
+
+        exportJob = {
+          tabId: context.tabId,
+          cancelled: false,
+        };
+        activeExport = exportJob;
+        persistedExportState = {
+          jobId: createExportJobId(),
+          tabId: context.tabId,
+          status: 'exporting',
+          progress: {
+            phase: 'discovering',
+            current: 0,
+            total: 100,
+            percent: 5,
+          },
+          updatedAt: Date.now(),
+        };
+        void saveExportState(persistedExportState);
+        const shouldCancel = (): boolean =>
+          exportJob?.cancelled === true || activeExport !== exportJob;
+
         // 1. Verify Platform
         const isDetected = await base44Adapter.detect(context);
         if (!isDetected) {
-          sendResponse({
+          const response = {
             success: false,
             error: 'Active tab is not a supported Base44 project.',
-          });
+          } satisfies StartExportResponse;
+          finishPersistedExport('failed', response);
+          sendResponse(response);
           return;
+        }
+
+        if (shouldCancel()) {
+          throw new ExportCancelledError();
         }
 
         // 2. Discover Metadata
@@ -292,10 +408,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
         // 3. Discover File Tree
         const discoveredFiles = await base44Adapter.discoverFiles(context);
         if (discoveredFiles.length === 0) {
-          sendResponse({
+          const response = {
             success: false,
             error: 'No files were discovered in this Base44 project.',
-          });
+          } satisfies StartExportResponse;
+          finishPersistedExport('failed', response);
+          sendResponse(response);
           return;
         }
 
@@ -308,44 +426,82 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
 
         // 4. Retrieve All Files
         const filesMap = new Map<string, FileContent>();
-        const results: ExportedFileRecord[] = [];
+        const fileContentsByIndex: Array<FileContent | undefined> = [];
+        const resultsByIndex: Array<ExportedFileRecord | undefined> = [];
         const total = discoveredFiles.length;
 
-        for (let i = 0; i < total; i++) {
-          if (isExportCancelled) {
-            sendResponse({
-              success: false,
-              error: 'Export was cancelled by the user.',
+        let nextIndex = 0;
+        const readWorker = async (): Promise<void> => {
+          while (true) {
+            if (shouldCancel()) {
+              throw new ExportCancelledError();
+            }
+
+            const index = nextIndex;
+            nextIndex += 1;
+            if (index >= total) {
+              return;
+            }
+
+            const file = discoveredFiles[index];
+            const currentPercent = 15 + Math.round(((index + 1) / total) * 60);
+
+            broadcastProgress({
+              phase: 'reading',
+              current: index + 1,
+              total,
+              currentFile: file.path,
+              percent: currentPercent,
             });
-            return;
+
+            if (isSecretEnvironmentFile(file.path)) {
+              resultsByIndex[index] = {
+                path: file.path,
+                type: file.type,
+                status: 'skipped',
+                error: 'Skipped to protect environment secret values; variable names are reported separately.',
+              };
+              continue;
+            }
+
+            try {
+              const content = await base44Adapter.readFile(context, file);
+              if (!filesMap.has(file.path)) {
+                filesMap.set(file.path, content);
+              }
+              fileContentsByIndex[index] = content;
+              resultsByIndex[index] = {
+                path: file.path,
+                type: content.type,
+                status: 'success',
+              };
+            } catch (err) {
+              resultsByIndex[index] = {
+                path: file.path,
+                type: file.type,
+                status: 'failed',
+                error: err instanceof Error ? err.message : String(err),
+              };
+            }
           }
+        };
 
-          const file = discoveredFiles[i];
-          const currentPercent = 15 + Math.round(((i + 1) / total) * 60);
+        const workerCount = Math.min(4, total);
+        await Promise.all(Array.from({ length: workerCount }, () => readWorker()));
+        if (shouldCancel()) {
+          throw new ExportCancelledError();
+        }
 
-          broadcastProgress({
-            phase: 'reading',
-            current: i + 1,
-            total,
-            currentFile: file.path,
-            percent: currentPercent,
-          });
-
-          try {
-            const content = await base44Adapter.readFile(context, file);
-            filesMap.set(file.path, content);
-            results.push({
-              path: file.path,
-              type: content.type,
-              status: 'success',
-            });
-          } catch (err) {
-            results.push({
-              path: file.path,
-              type: file.type,
-              status: 'failed',
-              error: err instanceof Error ? err.message : String(err),
-            });
+        const fileContents = fileContentsByIndex.filter(
+          (content): content is FileContent => content !== undefined,
+        );
+        const results = resultsByIndex.filter(
+          (result): result is ExportedFileRecord => result !== undefined,
+        );
+        filesMap.clear();
+        for (const content of fileContents) {
+          if (!filesMap.has(content.path)) {
+            filesMap.set(content.path, content);
           }
         }
 
@@ -353,17 +509,34 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
         const normalizedProject: NormalizedProject = {
           metadata,
           files: filesMap,
+          fileContents,
           results,
         };
 
         const validation = await base44Adapter.validateProject(normalizedProject);
+        const validationMessages = [
+          ...validation.warnings,
+          ...validation.errors.map((error) => `Validation error: ${error}`),
+        ];
+
+        if (!validation.valid) {
+          const response = {
+            success: false,
+            warnings: validationMessages,
+            error: validation.errors.join(' '),
+          } satisfies StartExportResponse;
+          finishPersistedExport('failed', response);
+          sendResponse(response);
+          return;
+        }
 
         // 6. Run Export Pipeline (Validation, Hashing, Manifest, Setup, ZIP)
         const pipelineResult = await runExportPipeline({
           project: normalizedProject,
-          extractionMethod: 'editor-model',
+          extractionMethod: base44Adapter.lastExtractionMethod,
           exporterVersion: '0.1.0',
           startedAt,
+          shouldCancel,
           onProgress: (prog) => {
             const phaseWeights: Record<string, number> = {
               validating: 78,
@@ -382,6 +555,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
           },
         });
 
+        if (shouldCancel()) {
+          throw new ExportCancelledError();
+        }
+
         // 7. Trigger Browser Download via Chrome Downloads API
         broadcastProgress({
           phase: 'downloading',
@@ -390,6 +567,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
           percent: 99,
         });
 
+        if (pipelineResult.zipBlob.byteLength > MAX_DATA_URL_ARCHIVE_BYTES) {
+          const response = {
+            success: false,
+            filename: pipelineResult.filename,
+            helperDirectory: pipelineResult.helperDirectory,
+            summary: pipelineResult.manifest.summary,
+            error: 'The archive exceeds the 50 MB browser-download safety limit.',
+          } satisfies StartExportResponse;
+          finishPersistedExport('failed', response);
+          sendResponse(response);
+          return;
+        }
         const base64Data = uint8ArrayToBase64(pipelineResult.zipBlob);
         const dataUrl = `data:application/zip;base64,${base64Data}`;
 
@@ -400,22 +589,60 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
             filename: pipelineResult.filename,
             saveAs: true,
           });
+          if (downloadId === undefined) {
+            throw new Error('The browser did not return a download ID.');
+          }
+          await waitForDownloadCompletion(downloadId, shouldCancel);
         } catch (downloadErr) {
           console.warn('[LoExporter] chrome.downloads.download failed:', downloadErr);
+          const response = {
+            success: false,
+            cancelled: downloadErr instanceof ExportCancelledError,
+            filename: pipelineResult.filename,
+            helperDirectory: pipelineResult.helperDirectory,
+            summary: pipelineResult.manifest.summary,
+            warnings: validationMessages,
+            error: `The ZIP was built but could not be downloaded: ${
+              downloadErr instanceof Error ? downloadErr.message : String(downloadErr)
+            }`,
+          } satisfies StartExportResponse;
+          finishPersistedExport(
+            downloadErr instanceof ExportCancelledError ? 'cancelled' : 'failed',
+            response,
+          );
+          sendResponse(response);
+          return;
         }
 
-        sendResponse({
-          success: pipelineResult.success,
+        const pipelineError = pipelineResult.success
+          ? undefined
+          : 'No files were successfully exported.';
+        const response = {
+          success: pipelineResult.success && validation.valid,
           downloadId,
           filename: pipelineResult.filename,
+          helperDirectory: pipelineResult.helperDirectory,
           summary: pipelineResult.manifest.summary,
-          warnings: validation.warnings,
-        });
+          warnings: validationMessages,
+          error:
+            validation.errors.length > 0
+              ? validation.errors.join(' ')
+              : pipelineError,
+        } satisfies StartExportResponse;
+        finishPersistedExport(response.success ? 'completed' : 'failed', response);
+        sendResponse(response);
       } catch (err) {
-        sendResponse({
+        const response = {
           success: false,
+          cancelled: err instanceof ExportCancelledError,
           error: err instanceof Error ? err.message : String(err),
-        });
+        } satisfies StartExportResponse;
+        finishPersistedExport(response.cancelled ? 'cancelled' : 'failed', response);
+        sendResponse(response);
+      } finally {
+        if (exportJob && activeExport === exportJob) {
+          activeExport = null;
+        }
       }
     })();
     return true;

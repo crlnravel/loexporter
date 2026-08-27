@@ -2,15 +2,18 @@ import '../shared/styles.css';
 import type {
   DetectPlatformResponse,
   ExportProgressMessage,
+  GetExportStateResponse,
   ProjectMetadata,
   StartExportResponse,
 } from '../shared/messages';
+import { escapeHtml, getCompletionState, renderWarnings } from './render-utils';
 
 export type ExportUIState =
   | 'unsupported'
   | 'ready'
   | 'scanning'
   | 'exporting'
+  | 'cancelled'
   | 'completed'
   | 'completed-with-warnings'
   | 'failed';
@@ -37,6 +40,7 @@ interface StateData {
     };
     warnings?: string[];
     error?: string;
+    helperDirectory?: string;
   };
 }
 
@@ -48,6 +52,7 @@ if (!app) {
 let currentState: StateData = {
   state: 'scanning',
 };
+let exportCancelRequested = false;
 
 /**
  * Format bytes to readable string (e.g. 1.2 MB, 450 KB).
@@ -73,6 +78,8 @@ function renderUI(): void {
     statusBadge = '<span class="badge badge-success">● Base44 Connected</span>';
   } else if (state === 'exporting' || state === 'scanning') {
     statusBadge = '<span class="badge badge-warning"><span class="pulse-spinner"></span> Active</span>';
+  } else if (state === 'cancelled') {
+    statusBadge = '<span class="badge badge-neutral">Cancelled</span>';
   } else if (state === 'completed') {
     statusBadge = '<span class="badge badge-success">✓ Exported</span>';
   } else if (state === 'completed-with-warnings') {
@@ -107,8 +114,8 @@ function renderUI(): void {
       bodyContent = `
         <div class="state-container">
           <div class="project-title-box">
-            <h2 class="project-title">${metadata?.projectName || 'Base44 Project'}</h2>
-            <p class="project-url">${metadata?.sourceUrl || 'app.base44.com'}</p>
+            <h2 class="project-title">${escapeHtml(metadata?.projectName || 'Base44 Project')}</h2>
+            <p class="project-url">${escapeHtml(metadata?.sourceUrl || 'app.base44.com')}</p>
           </div>
           <div class="checklist">
             <div class="check-item"><span class="check-icon">✓</span> Frontend Code</div>
@@ -146,13 +153,13 @@ function renderUI(): void {
           </div>
           <div class="progress-box">
             <div class="progress-header">
-              <span>${progress?.phase?.toUpperCase() || 'EXTRACTING'}</span>
+              <span>${escapeHtml(progress?.phase?.toUpperCase() || 'EXTRACTING')}</span>
               <span>${pct}% ${fileCount ? `(${fileCount})` : ''}</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" style="width: ${pct}%;"></div>
             </div>
-            <div class="current-file-label" title="${fileLabel}">${fileLabel}</div>
+            <div class="current-file-label" title="${escapeHtml(fileLabel)}">${escapeHtml(fileLabel)}</div>
           </div>
           <div class="action-block">
             <button class="cancel-btn" id="btn-cancel-export" type="button">Cancel Export</button>
@@ -180,8 +187,8 @@ function renderUI(): void {
             </div>
           </div>
           <div class="stat-card" style="text-align: left; padding: 10px; font-size: 11px;">
-            <div style="font-weight: 700; color: #14251f;">📦 ${result?.filename || 'project.zip'}</div>
-            <div style="color: #647770; margin-top: 3px;">Includes <code>.loexporter/</code> manifest & local setup scripts.</div>
+            <div style="font-weight: 700; color: #14251f;">📦 ${escapeHtml(result?.filename || 'project.zip')}</div>
+            <div style="color: #647770; margin-top: 3px;">Includes <code>${escapeHtml(result?.helperDirectory || '.loexporter')}/</code> manifest & local setup scripts.</div>
           </div>
           <div class="action-block">
             <button class="primary-action-btn" id="btn-export-again" type="button">Export Again</button>
@@ -190,7 +197,9 @@ function renderUI(): void {
       `;
       break;
 
-    case 'completed-with-warnings':
+    case 'completed-with-warnings': {
+      const warningList = renderWarnings(result?.warnings);
+      const helperDirectory = escapeHtml(result?.helperDirectory || '.loexporter');
       bodyContent = `
         <div class="state-container">
           <div class="project-title-box">
@@ -203,19 +212,21 @@ function renderUI(): void {
               <div class="stat-label">Exported</div>
             </div>
             <div class="stat-card">
-              <div class="stat-num" style="color: #8c5916;">${result?.summary?.failed || 0}</div>
-              <div class="stat-label">Failed/Skipped</div>
+                <div class="stat-num" style="color: #8c5916;">${(result?.summary?.failed || 0) + (result?.summary?.skipped || 0)}</div>
+                <div class="stat-label">Failed/Skipped</div>
             </div>
           </div>
           <div class="alert-callout alert-callout-warning">
-            Check <code>.loexporter/export-manifest.json</code> inside the ZIP archive for details on unread files.
+            Check <code>${helperDirectory}/export-manifest.json</code> inside the ZIP archive for details on unread files.
           </div>
+          ${warningList}
           <div class="action-block">
             <button class="primary-action-btn" id="btn-export-again" type="button">Export Again</button>
           </div>
         </div>
       `;
       break;
+    }
 
     case 'failed':
       bodyContent = `
@@ -225,7 +236,21 @@ function renderUI(): void {
             <p class="setting-copy">An error occurred during extraction.</p>
           </div>
           <div class="alert-callout alert-callout-error">
-            ${result?.error || 'Unknown extraction error occurred.'}
+            ${escapeHtml(result?.error || 'Unknown extraction error occurred.')}
+          </div>
+          ${renderWarnings(result?.warnings)}
+          <div class="action-block">
+            <button class="primary-action-btn" id="btn-retry" type="button">Retry Export</button>
+          </div>
+        </div>
+      `;
+      break;
+    case 'cancelled':
+      bodyContent = `
+        <div class="state-container">
+          <div class="project-title-box">
+            <h2 class="project-title" style="color: #8c5916;">Export Cancelled</h2>
+            <p class="setting-copy">The export was stopped before completion.</p>
           </div>
           <div class="action-block">
             <button class="primary-action-btn" id="btn-retry" type="button">Retry Export</button>
@@ -254,7 +279,6 @@ function renderUI(): void {
 
       <footer class="footer">
         <span class="footer-copy">100% Local Browser Export</span>
-        <button class="text-button" id="open-options" type="button">Settings</button>
       </footer>
     </main>
   `;
@@ -271,7 +295,6 @@ function attachEventListeners(): void {
   const btnAgain = document.querySelector<HTMLButtonElement>('#btn-export-again');
   const btnRetry = document.querySelector<HTMLButtonElement>('#btn-retry');
   const btnRecheck = document.querySelector<HTMLButtonElement>('#btn-recheck');
-  const btnOptions = document.querySelector<HTMLButtonElement>('#open-options');
 
   btnStart?.addEventListener('click', startExport);
   btnCancel?.addEventListener('click', cancelExport);
@@ -281,9 +304,6 @@ function attachEventListeners(): void {
   });
   btnRetry?.addEventListener('click', startExport);
   btnRecheck?.addEventListener('click', checkActiveTabPlatform);
-  btnOptions?.addEventListener('click', () => {
-    void chrome.runtime.openOptionsPage();
-  });
 }
 
 /**
@@ -298,7 +318,14 @@ async function checkActiveTabPlatform(): Promise<void> {
       type: 'DETECT_PLATFORM',
     })) as DetectPlatformResponse;
 
-    if (response?.detected) {
+    if (response?.success === false) {
+      currentState = {
+        state: 'failed',
+        result: {
+          error: response.error || 'Platform detection failed.',
+        },
+      };
+    } else if (response?.detected) {
       currentState = {
         state: 'ready',
         platform: response.platform,
@@ -325,6 +352,11 @@ async function checkActiveTabPlatform(): Promise<void> {
  * Starts the full export pipeline.
  */
 async function startExport(): Promise<void> {
+  if (currentState.state === 'exporting') {
+    return;
+  }
+
+  exportCancelRequested = false;
   currentState = {
     ...currentState,
     state: 'exporting',
@@ -342,15 +374,27 @@ async function startExport(): Promise<void> {
       type: 'START_EXPORT',
     })) as StartExportResponse;
 
-    if (response.success) {
-      const hasFailures = (response.summary?.failed || 0) > 0;
+    if (exportCancelRequested) {
+      return;
+    }
+
+    if (response.cancelled) {
       currentState = {
         ...currentState,
-        state: hasFailures ? 'completed-with-warnings' : 'completed',
+        state: 'cancelled',
+        result: {
+          error: response.error,
+        },
+      };
+    } else if (response.success) {
+      currentState = {
+        ...currentState,
+        state: getCompletionState(response),
         result: {
           filename: response.filename,
           summary: response.summary,
           warnings: response.warnings,
+          helperDirectory: response.helperDirectory,
         },
       };
     } else {
@@ -359,6 +403,10 @@ async function startExport(): Promise<void> {
         state: 'failed',
         result: {
           error: response.error || 'Failed to export project.',
+          warnings: response.warnings,
+          summary: response.summary,
+          filename: response.filename,
+          helperDirectory: response.helperDirectory,
         },
       };
     }
@@ -379,6 +427,20 @@ async function startExport(): Promise<void> {
  * Cancels an active export.
  */
 async function cancelExport(): Promise<void> {
+  if (currentState.state !== 'exporting') {
+    return;
+  }
+
+  exportCancelRequested = true;
+  currentState = {
+    ...currentState,
+    state: 'cancelled',
+    result: {
+      error: 'Export cancellation requested.',
+    },
+  };
+  renderUI();
+
   try {
     await chrome.runtime.sendMessage({
       type: 'CANCEL_EXPORT',
@@ -386,6 +448,62 @@ async function cancelExport(): Promise<void> {
   } catch {
     // Ignore error
   }
+}
+
+async function initializePopup(): Promise<void> {
+  try {
+    const response = (await chrome.runtime.sendMessage({
+      type: 'GET_EXPORT_STATE',
+    })) as GetExportStateResponse;
+    const persisted = response?.state;
+
+    if (persisted) {
+      if (persisted.status === 'exporting') {
+        currentState = {
+          state: 'exporting',
+          progress: persisted.progress,
+        };
+      } else if (persisted.status === 'completed' && persisted.result) {
+        currentState = {
+          state: getCompletionState(persisted.result),
+          result: {
+            filename: persisted.result.filename,
+            summary: persisted.result.summary,
+            warnings: persisted.result.warnings,
+            error: persisted.result.error,
+            helperDirectory: persisted.result.helperDirectory,
+          },
+        };
+      } else if (persisted.status === 'cancelled') {
+        currentState = {
+          state: 'cancelled',
+          result: persisted.result
+            ? { error: persisted.result.error }
+            : undefined,
+        };
+      } else if (persisted.status === 'failed' || persisted.status === 'interrupted') {
+        currentState = {
+          state: 'failed',
+          result: persisted.result
+            ? {
+                filename: persisted.result.filename,
+                summary: persisted.result.summary,
+                warnings: persisted.result.warnings,
+                error: persisted.result.error,
+                helperDirectory: persisted.result.helperDirectory,
+              }
+            : { error: 'The previous export failed before a result was recorded.' },
+        };
+      }
+
+      renderUI();
+      return;
+    }
+  } catch {
+    // Fall through to active-tab detection when state recovery is unavailable.
+  }
+
+  await checkActiveTabPlatform();
 }
 
 // Listen for real-time progress updates broadcasted from background
@@ -399,5 +517,5 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
   }
 });
 
-// Initialize on popup opening
-void checkActiveTabPlatform();
+// Initialize on popup opening, preferring an in-flight or terminal export result.
+void initializePopup();

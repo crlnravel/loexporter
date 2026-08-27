@@ -6,6 +6,32 @@
 
 import type { ProjectMetadata, ExportedFileRecord, ExtractionMethod } from '../adapters/types';
 
+function sanitizeSourceUrl(sourceUrl: string): string {
+  try {
+    const url = new URL(sourceUrl);
+    url.username = '';
+    url.password = '';
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return sourceUrl;
+  }
+}
+
+function sanitizeError(error?: string): string | undefined {
+  if (!error) {
+    return undefined;
+  }
+
+  return error
+    .replace(
+      /(authorization|cookie|password|secret|token|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi,
+      '$1=[redacted]',
+    )
+    .slice(0, 500);
+}
+
 export interface ExportManifest {
   schemaVersion: 1;
   exporterVersion: string;
@@ -58,13 +84,25 @@ export function generateManifest(params: {
     }
   }
 
+  if (succeeded + failed + skipped !== files.length) {
+    throw new Error(
+      `Manifest status reconciliation failed: ${files.length} discovered, ` +
+        `${succeeded} succeeded, ${failed} failed, ${skipped} skipped.`,
+    );
+  }
+
+  const sanitizedFiles = files.map((file) => ({
+    ...file,
+    error: sanitizeError(file.error),
+  }));
+
   // Ensure project metadata contains no sensitive session tokens or cookies
   const sanitizedMetadata: ProjectMetadata = {
     platform: metadata.platform,
     projectId: metadata.projectId,
     projectName: metadata.projectName,
     projectSlug: metadata.projectSlug,
-    sourceUrl: metadata.sourceUrl,
+    sourceUrl: sanitizeSourceUrl(metadata.sourceUrl),
     exportedAt: metadata.exportedAt || completedAt,
   };
 
@@ -85,6 +123,6 @@ export function generateManifest(params: {
       skipped,
       totalBytes,
     },
-    files,
+    files: sanitizedFiles,
   };
 }
