@@ -197,6 +197,16 @@ describe('Base44 page extractors', () => {
     expect(result.sourceUrl).toContain('/projects/project-456');
   });
 
+  it('extracts the public Base44 app origin without query parameters', () => {
+    const appLink = document.createElement('div');
+    appLink.setAttribute('data-app-url', 'https://project-management-app.base44.app/?access_token=secret');
+    document.body.appendChild(appLink);
+
+    const result = extractProjectMetadata();
+
+    expect(result.appBaseUrl).toBe('https://project-management-app.base44.app');
+  });
+
   it('expands collapsed tree items during DOM hydration', async () => {
     const item = document.createElement('div');
     item.setAttribute('role', 'treeitem');

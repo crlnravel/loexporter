@@ -19,6 +19,23 @@ function sanitizeSourceUrl(sourceUrl: string): string {
   }
 }
 
+function sanitizeAppBaseUrl(appBaseUrl?: string): string | undefined {
+  if (!appBaseUrl) {
+    return undefined;
+  }
+
+  try {
+    const url = new URL(appBaseUrl);
+    url.username = '';
+    url.password = '';
+    url.search = '';
+    url.hash = '';
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
 function sanitizeError(error?: string): string | undefined {
   if (!error) {
     return undefined;
@@ -102,6 +119,7 @@ export function generateManifest(params: {
     projectId: metadata.projectId,
     projectName: metadata.projectName,
     projectSlug: metadata.projectSlug,
+    appBaseUrl: sanitizeAppBaseUrl(metadata.appBaseUrl),
     sourceUrl: sanitizeSourceUrl(metadata.sourceUrl),
     exportedAt: metadata.exportedAt || completedAt,
   };

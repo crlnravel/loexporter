@@ -151,9 +151,10 @@ export class Base44Adapter implements PlatformAdapter {
         return {
           platform: this.id,
           projectId: extracted.projectId,
-          projectName: extracted.projectName || 'Base44 Project',
-          projectSlug: extracted.projectSlug || extracted.projectId,
-          sourceUrl: extracted.sourceUrl || context.url,
+            projectName: extracted.projectName || 'Base44 Project',
+            projectSlug: extracted.projectSlug || extracted.projectId,
+            appBaseUrl: extracted.appBaseUrl,
+            sourceUrl: extracted.sourceUrl || context.url,
           exportedAt: new Date().toISOString(),
         };
       }
@@ -524,7 +525,7 @@ export class Base44Adapter implements PlatformAdapter {
     );
     if (referencesEnvVars && !hasEnvFile) {
       warnings.push(
-        'Project references environment variables (import.meta.env / process.env), but no .env or .env.example file was found.'
+        'Project references environment variables (import.meta.env / process.env). Review the generated .env.example and fill VITE_BASE44_APP_BASE_URL before using the backend.'
       );
     }
 

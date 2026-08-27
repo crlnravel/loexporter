@@ -22,6 +22,8 @@ export interface ProjectMetadata {
   projectId?: string;
   projectName: string;
   projectSlug?: string;
+  /** Public Base44 app origin used by the local Vite proxy, never a token. */
+  appBaseUrl?: string;
   sourceUrl: string;
   exportedAt: string;
 }

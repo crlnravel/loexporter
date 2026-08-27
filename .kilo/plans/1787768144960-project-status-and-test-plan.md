@@ -22,6 +22,7 @@ severity. Nothing in this plan is "verify and see."
 - Toolchain present: Node v24.14.0, TypeScript 7.x, Vite 8.x, `@crxjs/vite-plugin`, `fflate`, Vitest 4.x, and happy-dom. CI now exists at `.github/workflows/ci.yml`.
 - Fixture directory skeleton and a sanitized capture procedure exist under `fixtures/`.
 - Worktree is dirty with the prior hardening pass, current runtime/test changes, documentation updates, untracked fixtures/tests/configuration, and the untracked `.kilo/` planning directory. It still violates the micro-commit policy in `_harness/memory/project.md`; no commit is being created without explicit user instruction.
+- Exported-project smoke test: `npm run dev` does serve the app on Vite's default local port, but the inherited `logLevel: 'error'` hides the `Local:` banner and missing `VITE_BASE44_APP_BASE_URL` leaves SDK requests without a backend. The current exporter now generates a root `.env.example` with the non-secret app ID and any safe public Base44 origin it can discover, and setup instructions print `http://localhost:5173/` plus the `-- --logLevel info` override.
 
 ---
 
@@ -119,6 +120,7 @@ Severity: **S1** = launch blocker (silent data loss or false success). **S2** = 
 - The live package metadata contains `@base44/sdk` and `@base44/vite-plugin`, with `dev`, `build`, `lint`, `typecheck`, and `preview` scripts. No package-manager field was present, so npm remains the fallback unless a lockfile is discovered.
 - Individual file clicks hydrate Monaco models, including `package.json` and `base44/config.jsonc`; content lengths were verified without recording source text.
 - These findings validate the editor-opening/tree-shape behavior and tree/read path. The page's own DOM handlers perform the route transition after the exact child-button clicks; LoExporter no longer changes the route. A normal extension tab cannot inject into the inactive page without a fresh `activeTab` grant, so the current DOM-only bundle still needs validation from the actual toolbar popup action. No authentication token or response body was recorded, and the observed Base44 request endpoints remain outside the production adapter path.
+- Exported local-app follow-up: Vite was confirmed listening on `http://127.0.0.1:5173/`; the missing backend warning is caused by absent `VITE_BASE44_APP_BASE_URL`, not by a failed frontend server. A safe root `.env.example` is now generated with the non-secret app ID and any public Base44 origin discoverable from metadata, while the setup report documents the required backend value and visible-log override.
 
 ## 5. Open Decisions — resolve before further test investment
 

@@ -13,6 +13,8 @@ const manifest = {
     platform: 'base44',
     projectName: 'Example',
     projectSlug: 'example',
+    projectId: 'project-123',
+    appBaseUrl: 'https://example.base44.app',
     sourceUrl: 'https://app.base44.com/projects/example',
     exportedAt: '2026-08-26T00:00:00.000Z',
   },
@@ -85,6 +87,8 @@ describe('setup generation', () => {
     expect(setup.readme).toContain('@base44/sdk');
     expect(setup.setupSh).toContain('pnpm install');
     expect(setup.setupPs1).toContain('pnpm install');
+    expect(setup.envExample).toContain('VITE_BASE44_APP_ID=project-123');
+    expect(setup.envExample).toContain('VITE_BASE44_APP_BASE_URL=https://example.base44.app');
   });
 
   it('does not emit executable install or dev commands when package metadata is absent', () => {

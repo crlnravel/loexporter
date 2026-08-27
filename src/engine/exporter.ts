@@ -371,6 +371,9 @@ export async function runExportPipeline(params: {
   );
 
   const generatedFiles = new Map<string, string>();
+  if (!filesMap.has('.env.example')) {
+    generatedFiles.set('.env.example', setupFiles.envExample);
+  }
   generatedFiles.set(`${helperDir}/export-manifest.json`, JSON.stringify(manifest, null, 2));
   generatedFiles.set(`${helperDir}/README.md`, setupFiles.readme);
   generatedFiles.set(`${helperDir}/setup.sh`, setupFiles.setupSh);

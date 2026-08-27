@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { strFromU8, unzipSync } from 'fflate';
 import { ExportCancelledError, runExportPipeline } from '../../src/engine/exporter';
 import type { FileContent, NormalizedProject } from '../../src/adapters/types';
 
@@ -124,6 +125,20 @@ describe('export pipeline', () => {
     expect(result.helperDirectory).toBe('.loexporter-export-2');
     expect(result.manifest.summary.succeeded).toBe(3);
     expect(result.zipBlob.byteLength).toBeGreaterThan(0);
+  });
+
+  it('adds a safe root environment example with the non-secret app identity', async () => {
+    const result = await runExportPipeline({
+      ...baseParams,
+      project: project(
+        [{ path: 'package.json', type: 'text', status: 'success' }],
+        new Map([['package.json', content('package.json', '{}')]]),
+      ),
+    });
+    const files = unzipSync(result.zipBlob);
+
+    expect(strFromU8(files['.env.example'])).toContain('VITE_BASE44_APP_ID=project-123');
+    expect(strFromU8(files['.env.example'])).toContain('VITE_BASE44_APP_BASE_URL=');
   });
 
   it('stops before doing work when cancellation is requested', async () => {

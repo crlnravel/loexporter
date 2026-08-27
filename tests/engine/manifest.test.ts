@@ -6,6 +6,7 @@ const metadata = {
   projectId: 'project-123',
   projectName: 'Example',
   projectSlug: 'example',
+  appBaseUrl: 'https://example.base44.app/?access_token=secret',
   sourceUrl: 'https://app.base44.com/projects/project-123?token=secret#source',
   exportedAt: '2026-08-26T00:00:00.000Z',
 };
@@ -31,6 +32,7 @@ describe('manifest generation', () => {
 
     expect(manifest.project.sourceUrl).toBe('https://app.base44.com/projects/project-123');
     expect(manifest.project.projectId).toBe('project-123');
+    expect(manifest.project.appBaseUrl).toBe('https://example.base44.app');
   });
 
   it('reconciles all lifecycle statuses and redacts error values', () => {
