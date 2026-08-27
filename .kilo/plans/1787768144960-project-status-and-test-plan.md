@@ -17,12 +17,13 @@ severity. Nothing in this plan is "verify and see."
 - Commit history: three implementation milestones, then documentation/branding work.
 - `_harness/memory/project.md` records Milestones 1-3 complete and Milestone 4 in progress.
 - `package.json:7-24` now provides `build`, `dev`, `preview`, `typecheck`, `test`, and `test:watch`, with a Node `>=24` engine requirement.
-- Vitest and happy-dom are installed as devDependencies; the current suite contains engine, adapter, popup utility, manifest, and download tests.
-- `npm run typecheck` and `npm test` pass on the current worktree (verified). `npm run build` still needs a fresh post-change run.
+- Vitest and happy-dom are installed as devDependencies; the current suite contains engine, adapter, popup utility, manifest, download, fixture, performance, and security tests.
+- `npm run typecheck` and `npm test` pass on the current worktree (verified). The current suite passes 63 tests across 17 files, and a fresh post-change production build remains to be recorded.
 - Toolchain present: Node v24.14.0, TypeScript 7.x, Vite 8.x, `@crxjs/vite-plugin`, `fflate`, Vitest 4.x, and happy-dom. CI now exists at `.github/workflows/ci.yml`.
 - Fixture directory skeleton and a sanitized capture procedure exist under `fixtures/`.
-- Worktree is dirty with the prior hardening pass, current runtime/test changes, documentation updates, untracked fixtures/tests/configuration, and the untracked `.kilo/` planning directory. It still violates the micro-commit policy in `_harness/memory/project.md`; no commit is being created without explicit user instruction.
+- Worktree is dirty with the post-`f51ceed` fixture/security/performance changes and progress-document updates. The user explicitly requested implementation, but no new commit has been created yet for this pass.
 - Exported-project smoke test: `npm run dev` does serve the app on Vite's default local port, but the inherited `logLevel: 'error'` hides the `Local:` banner and missing `VITE_BASE44_APP_BASE_URL` leaves SDK requests without a backend. The current exporter now generates a root `.env.example` with the non-secret app ID and any safe public Base44 origin it can discover, and setup instructions print `http://localhost:5173/` plus the `-- --logLevel info` override.
+- This exported-app backend configuration is intentionally deferred while core exporter validation and release-gate work are completed; it is not part of the current active implementation scope.
 
 ---
 
@@ -107,7 +108,9 @@ Severity: **S1** = launch blocker (silent data loss or false success). **S2** = 
 - D-16, D-17, and D-21 were resolved by removing the persistent content script, its manifest match, the options page, and the unused settings module without adding permissions.
 - D-18, D-19, D-22, D-23, D-24, and D-25 have partial implementation coverage: escaped popup utility rendering, bounded manifest errors, multi-signal project detection, package-manager/Base44 dependency reporting, diagnostic probes excluded from the production barrel, and helper-directory response plumbing. Browser-level assertions remain pending.
 - D-20 is resolved conservatively in code: secret-bearing `.env` files are skipped and safe example files remain eligible. The behavior is recorded in PRD B44-004 and OD-7.
-- Test infrastructure is implemented with Vitest 4, happy-dom, fixture directories, a capture procedure, and CI. The current suite passes 46 tests across 12 files.
+- Test infrastructure is implemented with Vitest 4, happy-dom, fixture directories, a capture procedure, and CI. The current suite passes 63 tests across 17 files.
+- The six fixture categories now contain sanitized synthetic known-truth snapshots and golden exporter tests. Real authored-project captures remain a separate pending gate.
+- Static security coverage now verifies message sender/context validation, permission boundaries, secret-file policy, popup escaping, and no route mutation. Performance smoke tests cover the PRD's 50-file and 200-file targets; real browser/network evidence remains pending.
 - Space 3 live validation is split by bundle state: an earlier rebuilt bundle with the temporary route fallback discovered 110 paths and read all 110 with zero file failures; the current DOM-only editor change is validated against the live page's exact nested buttons but still needs a real browser-action popup invocation after reload. A completed downloaded ZIP and official/known-truth byte comparison remain open.
 
 ## 4.2 Space 3 Live Structure Findings

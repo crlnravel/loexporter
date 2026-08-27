@@ -1,0 +1,5 @@
+{
+  "files": [
+    { "path": "package.json", "content": "{\"name\":\"fixture-malformed\"}\n" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "files": [
+    { "path": "src/main.ts", "content": "export const nested = true;\n" },
+    { "path": "src/components/Button.tsx", "content": "export function Button() { return null; }\n" }
+  ]
+}

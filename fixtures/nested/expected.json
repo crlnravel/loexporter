@@ -1,0 +1,6 @@
+{
+  "paths": ["src/components/Button.tsx", "src/main.ts"],
+  "successful": ["src/components/Button.tsx", "src/main.ts"],
+  "failed": [],
+  "skipped": []
+}

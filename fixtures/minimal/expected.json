@@ -1,0 +1,6 @@
+{
+  "paths": ["index.html", "package.json", "src/main.ts"],
+  "successful": ["index.html", "package.json", "src/main.ts"],
+  "failed": [],
+  "skipped": []
+}

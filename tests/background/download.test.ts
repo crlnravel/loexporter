@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExportCancelledError } from '../../src/engine';
 import {
   MAX_DATA_URL_ARCHIVE_BYTES,
+  isArchiveWithinDataUrlLimit,
   waitForDownloadCompletion,
 } from '../../src/background/download';
 
@@ -65,5 +66,8 @@ describe('download completion', () => {
 
   it('exposes the explicit data-URL size ceiling', () => {
     expect(MAX_DATA_URL_ARCHIVE_BYTES).toBe(50 * 1024 * 1024);
+    expect(isArchiveWithinDataUrlLimit(MAX_DATA_URL_ARCHIVE_BYTES)).toBe(true);
+    expect(isArchiveWithinDataUrlLimit(MAX_DATA_URL_ARCHIVE_BYTES + 1)).toBe(false);
+    expect(isArchiveWithinDataUrlLimit(Number.NaN)).toBe(false);
   });
 });

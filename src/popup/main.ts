@@ -61,8 +61,18 @@ function formatBytes(bytes?: number): string {
   if (!bytes || bytes === 0) return '0 B';
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+}
+
+function safeCount(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.floor(number) : 0;
+}
+
+function safePercent(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : 15;
 }
 
 /**
@@ -141,9 +151,12 @@ function renderUI(): void {
       break;
 
     case 'exporting': {
-      const pct = progress?.percent || 15;
+      const pct = safePercent(progress?.percent);
       const fileLabel = progress?.currentFile || 'Initializing extraction pipeline...';
-      const fileCount = progress?.total ? `${progress.current} / ${progress.total}` : '';
+      const total = safeCount(progress?.total);
+      const fileCount = total > 0
+        ? `${Math.min(safeCount(progress?.current), total)} / ${total}`
+        : '';
 
       bodyContent = `
         <div class="state-container">
@@ -178,11 +191,11 @@ function renderUI(): void {
           </div>
           <div class="stats-grid">
             <div class="stat-card">
-              <div class="stat-num">${result?.summary?.succeeded || 0}</div>
+              <div class="stat-num">${safeCount(result?.summary?.succeeded)}</div>
               <div class="stat-label">Files Exported</div>
             </div>
             <div class="stat-card">
-              <div class="stat-num">${formatBytes(result?.summary?.totalBytes)}</div>
+              <div class="stat-num">${formatBytes(safeCount(result?.summary?.totalBytes))}</div>
               <div class="stat-label">Total Size</div>
             </div>
           </div>
@@ -208,11 +221,11 @@ function renderUI(): void {
           </div>
           <div class="stats-grid">
             <div class="stat-card">
-              <div class="stat-num">${result?.summary?.succeeded || 0}</div>
+                <div class="stat-num">${safeCount(result?.summary?.succeeded)}</div>
               <div class="stat-label">Exported</div>
             </div>
             <div class="stat-card">
-                <div class="stat-num" style="color: #8c5916;">${(result?.summary?.failed || 0) + (result?.summary?.skipped || 0)}</div>
+                <div class="stat-num" style="color: #8c5916;">${safeCount(result?.summary?.failed) + safeCount(result?.summary?.skipped)}</div>
                 <div class="stat-label">Failed/Skipped</div>
             </div>
           </div>

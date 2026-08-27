@@ -1,0 +1,10 @@
+{
+  "method": "dom-tree",
+  "files": [
+    { "path": "package.json", "type": "file" },
+    { "path": "base44/config.jsonc", "type": "file" },
+    { "path": "base44/functions/getTasks/entry.ts", "type": "file" },
+    { "path": "base44/entities/Task.jsonc", "type": "file" }
+  ],
+  "duplicatePaths": []
+}

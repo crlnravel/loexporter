@@ -1,0 +1,9 @@
+{
+  "files": [
+    { "path": "package.json", "content": "{\"name\":\"fixture-assets\"}\n" }
+  ],
+  "binary": [
+    { "path": "public/icon.png", "base64": "AP8B" },
+    { "path": "public/font.woff2", "base64": "AAECAwQ=" }
+  ]
+}

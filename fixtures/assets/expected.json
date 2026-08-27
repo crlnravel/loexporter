@@ -1,0 +1,7 @@
+{
+  "binary": {
+    "public/icon.png": "AP8B",
+    "public/font.woff2": "AAECAwQ="
+  },
+  "text": ["package.json", "public/illustration.svg"]
+}

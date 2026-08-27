@@ -1,0 +1,6 @@
+{
+  "files": [
+    { "path": "package.json", "content": "{\"name\":\"fixture-minimal\"}\n" },
+    { "path": "src/main.ts", "content": "export const fixture = true;\n" }
+  ]
+}

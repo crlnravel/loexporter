@@ -1,0 +1,9 @@
+{
+  "method": "dom-tree",
+  "files": [
+    { "path": "package.json", "type": "file" },
+    { "path": "../outside.ts", "type": "file" },
+    { "path": "/absolute.ts", "type": "file" }
+  ],
+  "duplicatePaths": []
+}

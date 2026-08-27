@@ -2,6 +2,10 @@ import { ExportCancelledError } from '../engine';
 
 export const MAX_DATA_URL_ARCHIVE_BYTES = 50 * 1024 * 1024;
 
+export function isArchiveWithinDataUrlLimit(byteLength: number): boolean {
+  return Number.isFinite(byteLength) && byteLength >= 0 && byteLength <= MAX_DATA_URL_ARCHIVE_BYTES;
+}
+
 export function waitForDownloadCompletion(
   downloadId: number,
   shouldCancel?: () => boolean,

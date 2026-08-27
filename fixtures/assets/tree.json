@@ -1,0 +1,10 @@
+{
+  "method": "dom-tree",
+  "files": [
+    { "path": "package.json", "type": "file" },
+    { "path": "public/icon.png", "type": "file" },
+    { "path": "public/font.woff2", "type": "file" },
+    { "path": "public/illustration.svg", "type": "file" }
+  ],
+  "duplicatePaths": []
+}

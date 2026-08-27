@@ -1,6 +1,7 @@
 # Base44 Regression Fixtures
 
-These directories contain sanitized snapshots for adapter and export tests. Do
+These directories contain sanitized synthetic known-truth snapshots for adapter and export tests. A real Base44 capture is still required for the live
+fidelity gate. Do
 not commit cookies, authorization headers, signed asset URLs, API keys, secret
 values, or unredacted `.env` files.
 

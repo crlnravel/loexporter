@@ -1,0 +1,6 @@
+{
+  "files": [
+    { "path": "package.json", "content": "{\"name\":\"fixture-many-files\"}\n" },
+    { "path": "index.html", "content": "<!doctype html>\n" }
+  ]
+}

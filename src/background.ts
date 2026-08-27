@@ -8,7 +8,7 @@ import type {
 } from './adapters/types';
 import { ExportCancelledError, runExportPipeline } from './engine';
 import {
-  MAX_DATA_URL_ARCHIVE_BYTES,
+  isArchiveWithinDataUrlLimit,
   waitForDownloadCompletion,
 } from './background/download';
 import {
@@ -18,6 +18,10 @@ import {
   type PersistedExportStatus,
 } from './background/export-state';
 import { isSecretEnvironmentFile } from './background/export-policy';
+import {
+  isTrustedInternalSender,
+  isValidBrowserContext,
+} from './background/message-security';
 import {
   isCancelExportRequest,
   isDetectPlatformRequest,
@@ -106,9 +110,13 @@ function broadcastProgress(payload: ExportProgressMessage['payload']): void {
 /**
  * Resolves the active browser context for the current tab.
  */
-async function resolveActiveTabContext(tabId?: number, url?: string): Promise<BrowserContext | null> {
+async function resolveActiveTabContext(
+  tabId?: number,
+  url?: string,
+  frameId?: number,
+): Promise<BrowserContext | null> {
   if (tabId && url) {
-    return { tabId, url };
+    return { tabId, url, frameId };
   }
 
   if (tabId) {
@@ -134,9 +142,26 @@ async function resolveActiveTabContext(tabId?: number, url?: string): Promise<Br
 }
 
 // Background message routing
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response: ExtensionResponse) => void) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse: (response: ExtensionResponse) => void) => {
   if (!isExtensionMessage(message)) {
     return false;
+  }
+
+  if (!isTrustedInternalSender(sender.id, chrome.runtime.id)) {
+    sendResponse({
+      success: false,
+      error: 'Untrusted message sender.',
+    });
+    return true;
+  }
+
+  const rawContext = (message as { payload?: { context?: unknown } }).payload?.context;
+  if (rawContext !== undefined && !isValidBrowserContext(rawContext)) {
+    sendResponse({
+      success: false,
+      error: 'Invalid browser context.',
+    });
+    return true;
   }
 
   if (isPingRequest(message)) {
@@ -192,7 +217,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
   if (isDetectPlatformRequest(message)) {
     void (async () => {
       try {
-        const context = await resolveActiveTabContext(message.payload?.tabId, message.payload?.url);
+        const context = await resolveActiveTabContext(
+          message.payload?.tabId,
+          message.payload?.url,
+          undefined,
+        );
         if (!context) {
           sendResponse({
             success: false,
@@ -567,7 +596,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse: (response:
           percent: 99,
         });
 
-        if (pipelineResult.zipBlob.byteLength > MAX_DATA_URL_ARCHIVE_BYTES) {
+        if (!isArchiveWithinDataUrlLimit(pipelineResult.zipBlob.byteLength)) {
           const response = {
             success: false,
             filename: pipelineResult.filename,

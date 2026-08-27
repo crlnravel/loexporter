@@ -1,0 +1,16 @@
+{
+  "paths": [
+    "base44/config.jsonc",
+    "base44/entities/Task.jsonc",
+    "base44/functions/getTasks/entry.ts",
+    "package.json"
+  ],
+  "successful": [
+    "base44/config.jsonc",
+    "base44/entities/Task.jsonc",
+    "base44/functions/getTasks/entry.ts",
+    "package.json"
+  ],
+  "failed": [],
+  "skipped": []
+}

@@ -31,4 +31,18 @@ describe('ZIP builder', () => {
       }),
     ).rejects.toThrow('Duplicate ZIP entry path');
   });
+
+  it('round-trips Unicode entry names with the ZIP UTF-8 name flag', async () => {
+    const archive = await buildZip({
+      files: new Map([
+        ['src/你好.ts', { path: 'src/你好.ts', type: 'text', data: 'export {}' }],
+        ['assets/emoji-😀.txt', { path: 'assets/emoji-😀.txt', type: 'text', data: 'ok' }],
+      ]),
+      generatedFiles: new Map(),
+    });
+    const files = unzipSync(archive);
+
+    expect(strFromU8(files['src/你好.ts'])).toBe('export {}');
+    expect(strFromU8(files['assets/emoji-😀.txt'])).toBe('ok');
+  });
 });

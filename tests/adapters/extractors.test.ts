@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { extractFileContent } from '../../src/adapters/base44/extractors/get-file-content';
 import { extractFileTree } from '../../src/adapters/base44/extractors/get-file-tree';
 import { extractProjectMetadata } from '../../src/adapters/base44/extractors/get-project-metadata';
@@ -148,6 +148,16 @@ describe('Base44 page extractors', () => {
     expect(Array.from(result.content as Uint8Array)).toEqual([0, 255, 1]);
   });
 
+  it('returns binary bytes from a structured typed-array value', async () => {
+    setPageGlobal({
+      files: [{ path: 'assets/data.bin', bytes: new Uint8Array([0, 255, 1]) }],
+    });
+
+    const result = await extractFileContent('assets/data.bin', 'binary');
+
+    expect(Array.from(result.content as Uint8Array)).toEqual([0, 255, 1]);
+  });
+
   it('reads content from a path-keyed global file map', async () => {
     setPageGlobal({
       files: {
@@ -205,6 +215,19 @@ describe('Base44 page extractors', () => {
     const result = extractProjectMetadata();
 
     expect(result.appBaseUrl).toBe('https://project-management-app.base44.app');
+  });
+
+  it('does not treat arbitrary links as the backend origin', () => {
+    const externalLink = document.createElement('a');
+    externalLink.href = 'https://attacker.example/app.base44.app?token=secret';
+    document.body.appendChild(externalLink);
+    const editorLink = document.createElement('a');
+    editorLink.href = 'https://app.base44.com/apps/project-1';
+    document.body.appendChild(editorLink);
+
+    const result = extractProjectMetadata();
+
+    expect(result.appBaseUrl).toBeUndefined();
   });
 
   it('expands collapsed tree items during DOM hydration', async () => {
@@ -326,5 +349,31 @@ describe('Base44 page extractors', () => {
     });
 
     expect(result.valid).toBe(true);
+  });
+
+  it('reports unavailable binary data as an explicit read failure', async () => {
+    const previousChrome = (globalThis as Record<string, unknown>).chrome;
+    (globalThis as Record<string, unknown>).chrome = {
+      scripting: {
+        executeScript: vi.fn().mockResolvedValue([
+          { result: { path: 'assets/icon.png', content: null, method: 'none' } },
+        ]),
+      },
+    };
+
+    try {
+      await expect(
+        new Base44Adapter().readFile(
+          { tabId: 1, url: 'https://app.base44.com/apps/project-1', frameId: 0 },
+          { id: 'assets/icon.png', path: 'assets/icon.png', type: 'binary' },
+        ),
+      ).rejects.toThrow('not available as raw bytes');
+    } finally {
+      if (previousChrome === undefined) {
+        delete (globalThis as Record<string, unknown>).chrome;
+      } else {
+        (globalThis as Record<string, unknown>).chrome = previousChrome;
+      }
+    }
   });
 });

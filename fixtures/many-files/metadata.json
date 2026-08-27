@@ -1,0 +1,7 @@
+{
+  "fixtureKind": "synthetic-known-truth",
+  "platform": "base44",
+  "projectId": "fixture-many-files",
+  "projectName": "Many Files Fixture",
+  "sourceUrl": "https://app.base44.com/apps/fixture-many-files/editor/workspace/code"
+}

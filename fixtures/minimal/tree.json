@@ -1,0 +1,9 @@
+{
+  "method": "global-base44-state",
+  "files": [
+    { "path": "package.json", "type": "file" },
+    { "path": "index.html", "type": "file" },
+    { "path": "src/main.ts", "type": "file" }
+  ],
+  "duplicatePaths": []
+}

@@ -1,0 +1,7 @@
+{
+  "files": [
+    { "path": "base44/config.jsonc", "content": "{\"name\":\"Fixture\"}\n" },
+    { "path": "base44/functions/getTasks/entry.ts", "content": "export default async function handler() { return []; }\n" },
+    { "path": "base44/entities/Task.jsonc", "content": "{\"name\":\"Task\"}\n" }
+  ]
+}

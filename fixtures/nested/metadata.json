@@ -1,0 +1,7 @@
+{
+  "fixtureKind": "synthetic-known-truth",
+  "platform": "base44",
+  "projectId": "fixture-nested",
+  "projectName": "Nested Fixture",
+  "sourceUrl": "https://app.base44.com/apps/fixture-nested/editor/workspace/code"
+}

@@ -1,0 +1,5 @@
+{
+  "failed": ["../outside.ts", "/absolute.ts"],
+  "successful": ["package.json"],
+  "skipped": []
+}

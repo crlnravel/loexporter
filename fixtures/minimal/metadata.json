@@ -1,0 +1,8 @@
+{
+  "fixtureKind": "synthetic-known-truth",
+  "platform": "base44",
+  "projectId": "fixture-minimal",
+  "projectName": "Minimal Fixture",
+  "sourceUrl": "https://app.base44.com/apps/fixture-minimal/editor/workspace/code",
+  "appBaseUrl": "https://fixture-minimal.base44.app"
+}

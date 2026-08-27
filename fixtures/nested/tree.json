@@ -1,0 +1,16 @@
+{
+  "method": "global-base44-state",
+  "nodes": {
+    "type": "directory",
+    "path": "src",
+    "children": [
+      { "type": "file", "name": "main.ts" },
+      {
+        "type": "directory",
+        "name": "components",
+        "children": [{ "type": "file", "name": "Button.tsx" }]
+      }
+    ]
+  },
+  "duplicatePaths": []
+}

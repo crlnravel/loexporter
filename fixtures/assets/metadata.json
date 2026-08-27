@@ -1,0 +1,7 @@
+{
+  "fixtureKind": "synthetic-known-truth",
+  "platform": "base44",
+  "projectId": "fixture-assets",
+  "projectName": "Asset Fixture",
+  "sourceUrl": "https://app.base44.com/apps/fixture-assets/editor/workspace/code"
+}
