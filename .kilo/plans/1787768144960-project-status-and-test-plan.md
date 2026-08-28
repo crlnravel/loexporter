@@ -142,6 +142,13 @@ The public Base44 Terms of Service page, last updated June 22, 2026 and checked 
 
 **OD-2 — Chrome Web Store policy review.** PRD 31 lists this separately from Base44's terms. Cover single-purpose policy, remote-code-execution policy, and required privacy disclosures. Deliverable: written notes plus any manifest/description changes.
 
+Technical preparation is complete: the official Program Policies, Privacy
+Policies, Use of Permissions, and Data Handling pages were reviewed; the
+manifest description is single-purpose and limited to `activeTab`, `scripting`,
+and `downloads`; the popup now discloses active-tab/local-only processing; and
+`PRIVACY.md` contains a publisher-ready draft. Legal/store approval and a
+publisher contact remain pending.
+
 **OD-3 — Test runner: Vitest.** Decided and implemented, with reasoning, because the alternative fails on contact:
 - `node --test` with Node 24 native type-stripping cannot resolve this codebase. Relative imports are extensionless (`from './path-safety'`, `src/engine/exporter.ts:8`), which Node ESM will not resolve, and `src/popup/main.ts:1` imports `../shared/styles.css`, which Node cannot load at all.
 - Vitest reuses the existing `vite.config.ts` resolution, handles CSS imports, and supports a per-suite DOM environment — required because `get-file-tree.ts`, `hydrate-dom-file-tree.ts`, `get-project-metadata.ts`, and the popup are all DOM-dependent.

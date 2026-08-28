@@ -291,7 +291,7 @@ function renderUI(): void {
       </section>
 
       <footer class="footer">
-        <span class="footer-copy">100% Local Browser Export</span>
+        <span class="footer-copy">Reads the active Base44 tab only. Source is packaged locally and never uploaded.</span>
       </footer>
     </main>
   `;

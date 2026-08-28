@@ -137,6 +137,7 @@ package.json, vite.config.js, components.json, index.html, .env.local
 - The implementation boundary remains: inspect only data available to the invoked active tab, never bypass authentication or subscription controls, never call undocumented export-bypass endpoints, never upload project source, and never execute remote code.
 - The manifest permission set remains limited to `activeTab`, `scripting`, and `downloads`.
 - Base44 terms-of-service review (OD-1) and Chrome Web Store policy review (OD-2) are still open decisions and require explicit legal/policy sign-off before public distribution.
+- Technical policy preparation is complete: official Chrome Program Policies, Privacy Policies, Use of Permissions, and Data Handling pages were reviewed; the manifest is single-purpose with the minimum permissions; the popup discloses active-tab/local-only processing; and `PRIVACY.md` is a draft pending publisher contact and legal/store approval.
 
 ### Space 3 Live Structure Findings
 - The authenticated project preview route `/apps/<project-id>/editor/preview` redirects to `/editor/workspace/code` after the visible file-editor flow.
