@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, getCompletionState, renderWarnings } from '../../src/popup/render-utils';
+import { BASE44_TERMS_DISCLAIMER } from '../../src/shared/disclaimer';
 
 describe('popup render utilities', () => {
   it('escapes text and attribute-sensitive characters', () => {
@@ -27,5 +28,10 @@ describe('popup render utilities', () => {
     expect(renderWarnings(['<script>alert(1)</script>'])).toContain(
       '&lt;script&gt;alert(1)&lt;/script&gt;',
     );
+  });
+
+  it('provides the Base44 terms risk disclaimer', () => {
+    expect(BASE44_TERMS_DISCLAIMER).toContain('DYOR');
+    expect(BASE44_TERMS_DISCLAIMER).toContain('Terms of Service');
   });
 });

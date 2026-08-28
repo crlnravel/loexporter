@@ -136,7 +136,8 @@ package.json, vite.config.js, components.json, index.html, .env.local
 ### Policy and Permission Boundary (Not Legal Clearance)
 - The implementation boundary remains: inspect only data available to the invoked active tab, never bypass authentication or subscription controls, never call undocumented export-bypass endpoints, never upload project source, and never execute remote code.
 - The manifest permission set remains limited to `activeTab`, `scripting`, and `downloads`.
-- Base44 terms-of-service review (OD-1) and Chrome Web Store policy review (OD-2) are still open decisions and require explicit legal/policy sign-off before public distribution.
+- OD-1 product decision: show a prominent DYOR/use-at-your-own-risk notice, export only projects the user owns or is authorized to access, and retain the no-auth-bypass/no-upload/no-remote-code boundary. This is not legal clearance; Base44 terms review remains a release gate.
+- Base44 terms-of-service legal review (OD-1) and Chrome Web Store policy review (OD-2) still require explicit legal/policy sign-off before public distribution.
 - Technical policy preparation is complete: official Chrome Program Policies, Privacy Policies, Use of Permissions, and Data Handling pages were reviewed; the manifest is single-purpose with the minimum permissions; the popup discloses active-tab/local-only processing; and `PRIVACY.md` is a draft pending publisher contact and legal/store approval.
 
 ### Space 3 Live Structure Findings

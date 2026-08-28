@@ -138,7 +138,7 @@ These are cheap to answer and expensive to defer. Each blocks work that would ot
 **OD-1 — Base44 terms of service (highest risk in the project).**
 `_harness/memory/project.md` guarantees LoExporter "never circumvents auth or subscription tiers" while also recording that free-tier official export buttons are **locked**. The product's primary value is producing an export for users who cannot buy one. These two statements are in tension, and the answer can invalidate every other item in this plan.
 The public Base44 Terms of Service page, last updated June 22, 2026 and checked during this pass, includes restrictions against automated access/crawling/scraping outside the provided interface and against extracting source code from object code. This finding is recorded for review only and is not legal clearance.
-*Deliverable:* a written decision recorded in `_harness/memory/project.md`, covering Base44's applicable terms and what the extension will and will not do. PRD 31 requires this review; it is scheduled here, in Phase 1, not at the end.
+*Product decision:* display a prominent DYOR/use-at-your-own-risk notice, limit exports to projects the user owns or is authorized to access, and retain the no-auth-bypass/no-upload/no-remote-code boundary. This disclaimer is not legal advice, permission, or a determination that Base44 permits the workflow. Legal review remains an external release gate.
 
 **OD-2 — Chrome Web Store policy review.** PRD 31 lists this separately from Base44's terms. Cover single-purpose policy, remote-code-execution policy, and required privacy disclosures. Deliverable: written notes plus any manifest/description changes.
 

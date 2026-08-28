@@ -7,6 +7,7 @@ import type {
   StartExportResponse,
 } from '../shared/messages';
 import { escapeHtml, getCompletionState, renderWarnings } from './render-utils';
+import { BASE44_TERMS_DISCLAIMER } from '../shared/disclaimer';
 
 export type ExportUIState =
   | 'unsupported'
@@ -136,6 +137,7 @@ function renderUI(): void {
           <div class="action-block">
             <button class="primary-action-btn" id="btn-start-export" type="button">Export to ZIP</button>
           </div>
+          <p class="legal-disclaimer">${escapeHtml(BASE44_TERMS_DISCLAIMER)}</p>
         </div>
       `;
       break;

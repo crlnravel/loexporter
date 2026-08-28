@@ -7,6 +7,7 @@
 
 import type { ExportManifest } from './manifest-generator';
 import type { FileContent } from '../adapters/types';
+import { BASE44_TERMS_DISCLAIMER } from '../shared/disclaimer';
 
 export interface SetupFiles {
   readme: string;    // .loexporter/README.md content
@@ -236,6 +237,10 @@ This project was exported from ${manifest.platform}. If the project uses platfor
 ### Detected Base44 Packages
 
 ${base44DependenciesText}
+
+## Base44 Terms Reminder
+
+${BASE44_TERMS_DISCLAIMER}
 
 ---
 

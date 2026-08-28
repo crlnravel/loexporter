@@ -241,6 +241,13 @@ select:focus-visible {
   font-size: 11px;
 }
 
+.legal-disclaimer {
+  margin: 14px 0 0;
+  color: #724610;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .text-button,
 .primary-button,
 .secondary-button {

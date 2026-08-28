@@ -15,6 +15,8 @@ LoExporter enables developers and builders using web-based IDEs and AI app build
 - **🛠️ Local Setup Helpers:** Generates setup scripts (`setup.sh`, `setup.ps1`) and documentation using the detected package manager and `dev` script when available.
 - **🔌 Modular Adapter Architecture:** Cleanly decoupled platform adapters (`Base44Adapter`) feeding into a platform-agnostic export engine, ready for future platforms (Lovable, Replit, Bolt).
 
+> **Base44 terms reminder:** DYOR / use at your own risk. You are responsible for complying with Base44's Terms of Service and applicable law. Export only projects you own or are authorized to access. This notice is not legal advice or permission from Base44.
+
 ---
 
 ## 🧱 Architecture Overview

@@ -59,6 +59,10 @@ locally. Users should export only projects they own or are authorized to
 access. LoExporter does not bypass authentication, subscription controls, or
 security features.
 
+DYOR / use at your own risk: users are responsible for complying with Base44's
+Terms of Service and applicable law. This notice is not legal advice and does
+not override any platform terms.
+
 ## Contact
 
 Publisher contact: [ADD PUBLISHER CONTACT BEFORE PUBLICATION]
