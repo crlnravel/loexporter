@@ -69,6 +69,7 @@ describe('export archive verifier', () => {
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain('Non-success file was placed in the archive: src/failed.ts');
+    expect(result.failedFiles).toEqual([{ path: 'src/failed.ts', error: undefined }]);
   });
 
   it('compares successful archive bytes against an optional source directory', () => {

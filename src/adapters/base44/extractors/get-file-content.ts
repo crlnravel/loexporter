@@ -31,6 +31,7 @@ export async function extractFileContent(
       s = s.slice(1);
     }
     s = s.replace(/^user-app\/[^/]+\/editors\/[^/]+\//, '');
+    s = s.replace(/^user-app\/[^/]+\//, '');
     return s;
   }
 
@@ -260,6 +261,9 @@ export async function extractFileContent(
         ),
       );
       const pathMatch = candidates.find((element) => {
+        if (element.getAttribute('role') === 'tab') {
+          return false;
+        }
         const candidatePath =
           element.getAttribute('data-path') ||
           element.getAttribute('data-filepath') ||
@@ -323,47 +327,61 @@ export async function extractFileContent(
           }
         }
 
-        fileElement.click();
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 75));
+        for (let attempt = 0; attempt < 10; attempt += 1) {
+          fileElement.click();
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 100));
 
-        const postClickMonaco = win['monaco'] as {
-          editor?: {
-            getModels?: () => Array<{
-              uri?: { toString: () => string; path?: string };
-              getValue?: () => string;
-            }>;
-          };
-        } | undefined;
+          const postClickMonaco = win['monaco'] as {
+            editor?: {
+              getModels?: () => Array<{
+                uri?: { toString: () => string; path?: string };
+                getValue?: () => string;
+              }>;
+            };
+          } | undefined;
 
-        const postClickModels = postClickMonaco?.editor?.getModels?.() || [];
-        const matchingModels = postClickModels.filter((model) => {
-          const modelPath = normalize(model.uri?.path || model.uri?.toString() || '');
-          return (
-            (modelPath === targetPath ||
-              modelPath.endsWith('/' + targetPath) ||
-              targetPath.endsWith('/' + modelPath)) &&
-            typeof model.getValue === 'function'
+          const postClickModels = postClickMonaco?.editor?.getModels?.() || [];
+          const matchingModels = postClickModels.filter((model) => {
+            const modelPath = normalize(model.uri?.path || model.uri?.toString() || '');
+            return (
+              (modelPath === targetPath ||
+                modelPath.endsWith('/' + targetPath) ||
+                targetPath.endsWith('/' + modelPath)) &&
+              typeof model.getValue === 'function'
+            );
+          });
+
+          if (matchingModels.length === 1) {
+            const data = toFileData(matchingModels[0].getValue?.());
+            if (data !== null) {
+              return {
+                path: filePath,
+                content: data,
+                method: 'dom-click-monaco',
+              };
+            }
+          }
+
+          const activeTab =
+            document.querySelector('[role="tab"][aria-selected="true"]') ||
+            document.querySelector('.monaco-editor .tab[aria-selected="true"]');
+          const activePath = normalize(
+            activeTab?.getAttribute('data-path') ||
+              activeTab?.getAttribute('data-filepath') ||
+              activeTab?.textContent ||
+              '',
           );
-        });
-
-        if (matchingModels.length === 1) {
-          const data = toFileData(matchingModels[0].getValue?.());
-          if (data !== null) {
+          const activePathMatches =
+            activePath === targetPath ||
+            (!targetPath.includes('/') && activePath === targetName);
+          const postClickContent = document.querySelector('.cm-content')?.textContent;
+          if (fileType === 'text' && activePathMatches && postClickContent !== undefined && postClickContent !== null) {
             return {
               path: filePath,
-              content: data,
-              method: 'dom-click-monaco',
+              content: postClickContent,
+              method: 'dom-click-codemirror',
             };
           }
-        }
-
-        const postClickContent = document.querySelector('.cm-content')?.textContent;
-        if (fileType === 'text' && postClickContent !== undefined && postClickContent !== null) {
-          return {
-            path: filePath,
-            content: postClickContent,
-            method: 'dom-click-codemirror',
-          };
         }
       }
     } catch {

@@ -98,6 +98,8 @@ export function verifyArchive(buffer, { sourceDirectory } = {}) {
     valid: errors.length === 0,
     errors,
     warnings,
+    failedFiles: files.filter((file) => file.status === 'failed').map((file) => ({ path: file.path, error: file.error })),
+    skippedFiles: files.filter((file) => file.status === 'skipped').map((file) => ({ path: file.path, error: file.error })),
     manifestPath,
     manifest,
   };
@@ -118,6 +120,8 @@ function main() {
     summary: result.manifest.summary,
     errors: result.errors,
     warnings: result.warnings,
+    failedFiles: result.failedFiles,
+    skippedFiles: result.skippedFiles,
   }, null, 2));
   process.exitCode = result.valid ? 0 : 1;
 }

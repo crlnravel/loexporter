@@ -120,6 +120,43 @@ describe('Base44 page extractors', () => {
     expect(monaco.files[0].path).toBe('src/pages/SettingsPage.jsx');
   });
 
+  it('strips both Base44 internal workspace URI prefix shapes', () => {
+    const page = window as unknown as Record<string, unknown>;
+    page.monaco = {
+      editor: {
+        getModels: () => [
+          {
+            uri: { path: '/user-app/app-1/src/main.ts' },
+            getValue: () => 'export const main = true;',
+            getLanguageId: () => 'typescript',
+          },
+        ],
+      },
+    };
+
+    const result = extractAllMonacoFiles();
+
+    expect(result.files[0].path).toBe('src/main.ts');
+  });
+
+  it('uses the normalized short-prefix model for exact content reads', async () => {
+    const page = window as unknown as Record<string, unknown>;
+    page.monaco = {
+      editor: {
+        getModels: () => [
+          {
+            uri: { path: '/user-app/app-1/src/main.ts' },
+            getValue: () => 'export const shortPrefix = true;',
+          },
+        ],
+      },
+    };
+
+    const result = await extractFileContent('src/main.ts');
+
+    expect(result.content).toBe('export const shortPrefix = true;');
+  });
+
   it('rejects ambiguous Monaco suffix matches instead of choosing arbitrarily', async () => {
     const page = window as unknown as Record<string, unknown>;
     page.monaco = {
@@ -180,6 +217,12 @@ describe('Base44 page extractors', () => {
       <div role="treeitem" aria-level="3" id="target-file">index.jsx</div>
     `;
     const target = document.querySelector<HTMLElement>('#target-file');
+    const activeTab = document.createElement('div');
+    activeTab.setAttribute('role', 'tab');
+    activeTab.setAttribute('aria-selected', 'true');
+    activeTab.setAttribute('data-path', 'src/components/index.jsx');
+    activeTab.textContent = 'src/components/index.jsx';
+    document.body.appendChild(activeTab);
     target?.addEventListener('click', () => {
       const editor = document.createElement('div');
       editor.className = 'cm-content';
@@ -191,6 +234,20 @@ describe('Base44 page extractors', () => {
 
     expect(result.content).toBe('target content');
     expect(result.method).toBe('dom-click-codemirror');
+  });
+
+  it('does not return a stale editor buffer for an unloaded target file', async () => {
+    document.body.innerHTML = `
+      <div role="treeitem" aria-level="1" aria-expanded="true">src</div>
+      <div role="treeitem" aria-level="2">target.jsx</div>
+      <div role="tab" aria-selected="true" data-path="src/previous.jsx">previous.jsx</div>
+      <div class="cm-content">previous content</div>
+    `;
+
+    const result = await extractFileContent('src/target.jsx');
+
+    expect(result.content).toBeNull();
+    expect(result.method).toBe('not-found');
   });
 
   it('extracts project identity from page metadata', () => {

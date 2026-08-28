@@ -22,6 +22,8 @@ export interface ExtractedFileTreeResult {
 export function extractFileTree(): ExtractedFileTreeResult {
   const filesMap = new Map<string, ExtractedTreeNode>();
   const duplicatePaths: string[] = [];
+  const pathSources = new Map<string, string>();
+  let discoverySource = 'unknown';
   let usedMethod = 'none';
 
   function normalizePath(rawPath: string): string {
@@ -31,6 +33,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
       p = p.slice(1);
     }
     p = p.replace(/^user-app\/[^/]+\/editors\/[^/]+\//, '');
+    p = p.replace(/^user-app\/[^/]+\//, '');
     return p;
   }
 
@@ -62,12 +65,16 @@ export function extractFileTree(): ExtractedFileTreeResult {
     ) {
       return;
     }
-    if (filesMap.has(normalized)) {
-      duplicatePaths.push(normalized);
+    const firstSource = pathSources.get(normalized);
+    if (firstSource) {
+      if (firstSource === discoverySource) {
+        duplicatePaths.push(normalized);
+      }
       return;
     }
 
     const name = normalized.split('/').pop() || normalized;
+    pathSources.set(normalized, discoverySource);
     filesMap.set(normalized, {
       id: normalized,
       path: normalized,
@@ -177,9 +184,11 @@ export function extractFileTree(): ExtractedFileTreeResult {
     const b44 = (win['__BASE44__'] || win['base44']) as Record<string, unknown> | undefined;
     if (b44 && typeof b44 === 'object') {
       const candidates = [b44.files, b44.fileTree, b44.tree, (b44.project as Record<string, unknown>)?.files];
+      discoverySource = 'global-base44-state';
       for (const cand of candidates) {
         visitTreeCandidate(cand);
       }
+      discoverySource = 'unknown';
       if (filesMap.size > 0) {
         usedMethod = 'global-base44-state';
       }
@@ -262,6 +271,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
         }
       }
 
+      discoverySource = 'react-fiber-state';
       for (const rootEl of candidateRoots) {
         const fiberKey = Object.keys(rootEl).find(
           (k) =>
@@ -279,6 +289,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
           }
         }
       }
+      discoverySource = 'unknown';
 
       if (filesMap.size > 0) {
         usedMethod = 'react-fiber-state';
@@ -298,12 +309,14 @@ export function extractFileTree(): ExtractedFileTreeResult {
     if (monaco?.editor?.getModels) {
       try {
         const models = monaco.editor.getModels();
+        discoverySource = 'monaco-models';
         for (const model of models) {
           const uriPath = model.uri?.path || model.uri?.toString() || '';
           if (uriPath && looksLikeFilePath(uriPath)) {
             addFilePath(uriPath);
           }
         }
+        discoverySource = 'unknown';
         if (filesMap.size > 0 && usedMethod === 'none') {
           usedMethod = 'monaco-models';
         }
@@ -315,6 +328,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
     // Strategy 4: DOM Elements with data-path, role=treeitem, etc. This is a
     // supplement even when Monaco already exposed a few loaded models.
     const beforeDomSize = filesMap.size;
+    discoverySource = 'dom-attributes';
     const dataElements = document.querySelectorAll(
       '[data-path], [data-filepath], [data-filename], [data-file]'
     );
@@ -332,6 +346,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
     const treeItems = document.querySelectorAll<HTMLElement>(
       '[role="treeitem"], .tree-item, .file-tree-node, [class*="fileTree" i], [class*="file-item" i]'
     );
+    discoverySource = 'dom-tree';
     const pathByLevel: string[] = [];
     treeItems.forEach((el) => {
       const text = el.textContent?.trim().replace(/\s+/g, ' ');
@@ -351,6 +366,7 @@ export function extractFileTree(): ExtractedFileTreeResult {
       const parentPath = pathByLevel.slice(0, Math.max(0, level - 1));
       addFilePath([...parentPath, text].join('/'));
     });
+    discoverySource = 'unknown';
 
     if (filesMap.size > beforeDomSize && usedMethod !== 'global-base44-state' && usedMethod !== 'react-fiber-state') {
       usedMethod = 'dom-tree';

@@ -36,6 +36,7 @@ export function extractAllMonacoFiles(): ExtractedAllMonacoResult {
       p = p.slice(1);
     }
     p = p.replace(/^user-app\/[^/]+\/editors\/[^/]+\//, '');
+    p = p.replace(/^user-app\/[^/]+\//, '');
     return p;
   }
 
