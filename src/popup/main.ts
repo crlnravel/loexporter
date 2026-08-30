@@ -82,21 +82,21 @@ function safePercent(value: unknown): number {
 function renderUI(): void {
   const { state, metadata, progress, result } = currentState;
 
-  let statusBadge = '<span class="badge badge-neutral">Scanning</span>';
+  let statusBadge = '<span class="badge badge-neutral"><span class="badge-dot" aria-hidden="true"></span>Scanning</span>';
   if (state === 'unsupported') {
-    statusBadge = '<span class="badge badge-neutral">No App Detected</span>';
+    statusBadge = '<span class="badge badge-neutral"><span class="badge-dot" aria-hidden="true"></span>No App Detected</span>';
   } else if (state === 'ready') {
-    statusBadge = '<span class="badge badge-success">● Base44 Connected</span>';
+    statusBadge = '<span class="badge badge-success"><span class="badge-dot" aria-hidden="true"></span>Base44 Connected</span>';
   } else if (state === 'exporting' || state === 'scanning') {
-    statusBadge = '<span class="badge badge-warning"><span class="pulse-spinner"></span> Active</span>';
+    statusBadge = '<span class="badge badge-warning"><span class="pulse-spinner pulse-spinner-small" aria-hidden="true"></span>Active</span>';
   } else if (state === 'cancelled') {
-    statusBadge = '<span class="badge badge-neutral">Cancelled</span>';
+    statusBadge = '<span class="badge badge-neutral"><span class="badge-dot" aria-hidden="true"></span>Cancelled</span>';
   } else if (state === 'completed') {
-    statusBadge = '<span class="badge badge-success">✓ Exported</span>';
+    statusBadge = '<span class="badge badge-success"><span class="badge-dot" aria-hidden="true"></span>Exported</span>';
   } else if (state === 'completed-with-warnings') {
-    statusBadge = '<span class="badge badge-warning">⚠ Warnings</span>';
+    statusBadge = '<span class="badge badge-warning"><span class="badge-dot" aria-hidden="true"></span>Warnings</span>';
   } else if (state === 'failed') {
-    statusBadge = '<span class="badge badge-error">✕ Error</span>';
+    statusBadge = '<span class="badge badge-error"><span class="badge-dot" aria-hidden="true"></span>Error</span>';
   }
 
   let bodyContent = '';
@@ -107,12 +107,12 @@ function renderUI(): void {
         <div class="state-container">
           <div class="project-title-box">
             <h2 class="project-title">No Supported App Open</h2>
-            <p class="setting-copy">Navigate to an accessible Base44 project at <a href="https://app.base44.com" target="_blank" style="color: #1f6b52; font-weight: 600;">app.base44.com</a> and reopen LoExporter.</p>
+            <p class="setting-copy">Navigate to an accessible Base44 project at <a class="inline-link" href="https://app.base44.com" target="_blank">app.base44.com</a> and reopen LoExporter.</p>
           </div>
-          <div class="stat-card" style="text-align: left; padding: 12px;">
-            <div style="font-size: 11px; font-weight: 750; color: #1f6b52; text-transform: uppercase; margin-bottom: 6px;">Supported Platforms</div>
-            <div style="font-size: 12px; color: #2a4037;">• <strong>Base44</strong> (Full Project & Entities Export)</div>
-            <div style="font-size: 12px; color: #647770; margin-top: 2px;">• Lovable, Bolt, Replit (Planned)</div>
+          <div class="stat-card supported-card">
+            <div class="card-label">Supported Platforms</div>
+            <div class="platform-row"><span aria-hidden="true">•</span> <strong>Base44</strong> <span class="platform-detail">Full project and entity export</span></div>
+            <div class="platform-row platform-row-muted"><span aria-hidden="true">•</span> Lovable, Bolt, Replit <span class="platform-detail">Planned</span></div>
           </div>
           <div class="action-block">
             <button class="secondary-button" id="btn-recheck" type="button">Check Active Tab Again</button>
@@ -144,8 +144,8 @@ function renderUI(): void {
 
     case 'scanning':
       bodyContent = `
-        <div class="state-container" style="text-align: center; padding: 20px 0;">
-          <div class="pulse-spinner" style="width: 24px; height: 24px; margin: 0 auto 12px; border-width: 3px;"></div>
+        <div class="state-container state-centered">
+          <div class="pulse-spinner pulse-spinner-large" aria-hidden="true"></div>
           <h2 class="project-title">Scanning Project...</h2>
           <p class="setting-copy">Detecting active project files and runtime models.</p>
         </div>
@@ -188,7 +188,7 @@ function renderUI(): void {
       bodyContent = `
         <div class="state-container">
           <div class="project-title-box">
-            <h2 class="project-title" style="color: #1f6b52;">✓ Export Complete!</h2>
+            <h2 class="project-title state-title-success">Export Complete</h2>
             <p class="setting-copy">Your project has been packaged and downloaded.</p>
           </div>
           <div class="stats-grid">
@@ -201,9 +201,9 @@ function renderUI(): void {
               <div class="stat-label">Total Size</div>
             </div>
           </div>
-          <div class="stat-card" style="text-align: left; padding: 10px; font-size: 11px;">
-            <div style="font-weight: 700; color: #14251f;">📦 ${escapeHtml(result?.filename || 'project.zip')}</div>
-            <div style="color: #647770; margin-top: 3px;">Includes <code>${escapeHtml(result?.helperDirectory || '.loexporter')}/</code> manifest & local setup scripts.</div>
+          <div class="stat-card file-summary">
+            <div class="file-name"><span aria-hidden="true">ZIP</span> ${escapeHtml(result?.filename || 'project.zip')}</div>
+            <div class="file-detail">Includes <code>${escapeHtml(result?.helperDirectory || '.loexporter')}/</code> manifest and local setup scripts.</div>
           </div>
           <div class="action-block">
             <button class="primary-action-btn" id="btn-export-again" type="button">Export Again</button>
@@ -218,7 +218,7 @@ function renderUI(): void {
       bodyContent = `
         <div class="state-container">
           <div class="project-title-box">
-            <h2 class="project-title" style="color: #8c5916;">⚠ Export Completed with Warnings</h2>
+            <h2 class="project-title state-title-warning">Export Completed with Warnings</h2>
             <p class="setting-copy">Some files could not be read, but remaining files were packaged.</p>
           </div>
           <div class="stats-grid">
@@ -227,7 +227,7 @@ function renderUI(): void {
               <div class="stat-label">Exported</div>
             </div>
             <div class="stat-card">
-                <div class="stat-num" style="color: #8c5916;">${safeCount(result?.summary?.failed) + safeCount(result?.summary?.skipped)}</div>
+                <div class="stat-num stat-num-warning">${safeCount(result?.summary?.failed) + safeCount(result?.summary?.skipped)}</div>
                 <div class="stat-label">Failed/Skipped</div>
             </div>
           </div>
@@ -247,7 +247,7 @@ function renderUI(): void {
       bodyContent = `
         <div class="state-container">
           <div class="project-title-box">
-            <h2 class="project-title" style="color: #8a2424;">✕ Export Failed</h2>
+            <h2 class="project-title state-title-error">Export Failed</h2>
             <p class="setting-copy">An error occurred during extraction.</p>
           </div>
           <div class="alert-callout alert-callout-error">
@@ -264,7 +264,7 @@ function renderUI(): void {
       bodyContent = `
         <div class="state-container">
           <div class="project-title-box">
-            <h2 class="project-title" style="color: #8c5916;">Export Cancelled</h2>
+            <h2 class="project-title state-title-warning">Export Cancelled</h2>
             <p class="setting-copy">The export was stopped before completion.</p>
           </div>
           <div class="action-block">
@@ -282,13 +282,12 @@ function renderUI(): void {
     <main class="popup-shell shell">
       <header class="brand-row">
         <div class="brand">
-          <span class="brand-mark">LO</span>
           <span>LoExporter</span>
         </div>
         <div class="status-line">${statusBadge}</div>
       </header>
 
-      <section class="card" style="margin-top: 14px;">
+      <section class="card" aria-live="polite">
         ${bodyContent}
       </section>
 
